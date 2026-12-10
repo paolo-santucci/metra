@@ -31,7 +31,7 @@
 #      tools/install-android-emulator.sh).
 #
 # Every step is idempotent: re-running the script only does what is missing.
-# Full guide: docs/guides/devcontainer.md
+# Usage: docs/guides/devcontainer.md
 
 set -euo pipefail
 

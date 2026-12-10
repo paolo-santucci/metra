@@ -2,7 +2,7 @@ name: Dev Container
 
 # Builds .devcontainer/Dockerfile and publishes it to GHCR as
 # ghcr.io/<owner>/metra-devcontainer. Pull requests only build (no push).
-# Guide: docs/guides/devcontainer.md
+# Guide: docs/guides/devcontainer-maintenance.md
 
 on:
   push:

@@ -81,12 +81,30 @@ void main() {
       );
     });
 
-    test('devcontainer.json uses the image the workflow publishes', () {
-      final config = File('.devcontainer/devcontainer.json').readAsStringSync();
+    test('Docker and Podman configs use the image the workflow publishes', () {
       expect(workflow, contains('/metra-devcontainer'));
+      for (final path in [
+        '.devcontainer/devcontainer.json',
+        '.devcontainer/podman/devcontainer.json',
+      ]) {
+        expect(
+          File(path).readAsStringSync(),
+          contains(
+            '"image": "ghcr.io/paolo-santucci/metra-devcontainer:latest"',
+          ),
+          reason: path,
+        );
+      }
+    });
+
+    test('Podman config maps the host user onto vscode via keep-id', () {
+      final config =
+          File('.devcontainer/podman/devcontainer.json').readAsStringSync();
+      expect(config, contains('--userns=keep-id:uid=1000,gid=1000'));
       expect(
         config,
-        contains('"image": "ghcr.io/paolo-santucci/metra-devcontainer:latest"'),
+        contains('"updateRemoteUserUID": false'),
+        reason: 'remapping the UID on top of keep-id breaks file ownership',
       );
     });
 

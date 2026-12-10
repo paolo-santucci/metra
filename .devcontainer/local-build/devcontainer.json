@@ -2,7 +2,7 @@
 //
 // Same environment as the prebuilt image, for when GHCR is unreachable or you
 // are changing the Dockerfile. The first build takes several minutes.
-// Full guide: docs/guides/devcontainer.md
+// Usage guide: docs/guides/devcontainer.md
 {
   "name": "Métra (local build)",
   "build": {

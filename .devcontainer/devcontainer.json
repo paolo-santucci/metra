@@ -3,7 +3,7 @@
 // Pulls the image that .github/workflows/devcontainer.yml publishes to GHCR.
 // The Android SDK is NOT in the image: run `bash .devcontainer/bootstrap.sh`
 // once inside the container (it persists in the metra-android-sdk volume).
-// Full guide: docs/guides/devcontainer.md
+// Usage guide: docs/guides/devcontainer.md — with Podman use podman/devcontainer.json
 {
   "name": "Métra (prebuilt image)",
   "image": "ghcr.io/paolo-santucci/metra-devcontainer:latest",

@@ -31,7 +31,7 @@
 #
 # NOT contained: the Android SDK. Its terms require each user to accept the
 # Android SDK License Agreement, so it is installed into a persistent volume
-# by .devcontainer/bootstrap.sh. See docs/guides/devcontainer.md.
+# by .devcontainer/bootstrap.sh. See docs/guides/devcontainer.md (usage) and devcontainer-maintenance.md.
 
 FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
 
