@@ -87,6 +87,11 @@ jobs:
             flutter --version
             java -version
             lefthook version
+            vim --version | head -n 1
+            gh --version | head -n 1
+            git --version
+            git filter-repo --version
+            rg --version | head -n 1
             test -e /usr/lib/x86_64-linux-gnu/libsqlite3.so
             flutter pub get --offline --enforce-lockfile
             bash .devcontainer/bootstrap.sh --dry-run --accept-android-licenses

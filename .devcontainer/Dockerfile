@@ -67,6 +67,9 @@ ENV PATH=/home/vscode/flutter/bin:/home/vscode/flutter/bin/cache/dart-sdk/bin:/h
 #     libsqlcipher-dev for parity with the host bootstrap.
 #   - CI parity: lcov (coverage gate), shellcheck
 #   - Screenshots: python3-pil (tools/compose-help-screenshot.py)
+#   - Developer tools: vim, ripgrep (rg), git-filter-repo. git itself is the
+#     up-to-date build from the base image (/usr/local/bin/git); the apt git
+#     below is only a dependency and comes later on PATH.
 #   - Emulator runtime libs (emulator itself comes with the Android SDK):
 #     libpulse0 libnss3 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64
 RUN apt-get update \
@@ -77,9 +80,25 @@ RUN apt-get update \
         libsqlite3-dev sqlite3 libsqlcipher-dev \
         lcov shellcheck \
         python3 python3-pil \
+        vim ripgrep git-filter-repo \
         libpulse0 libnss3 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+# GitHub CLI (gh) from GitHub's official apt repository — the Ubuntu archive
+# package lags many releases behind.
+# https://github.com/cli/cli/blob/trunk/docs/install_linux.md
+RUN mkdir -p -m 755 /etc/apt/keyrings \
+    && curl -fsSL -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+        https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+        > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends gh \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && gh --version
 
 # lefthook (pre-commit formatter, see lefthook.yml) — static binary from the
 # npm registry package that upstream publishes for linux-x64.

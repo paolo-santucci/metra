@@ -30,7 +30,7 @@ Tags pushed to `ghcr.io/paolo-santucci/metra-devcontainer`:
 - `flutter-<version>` — e.g. `flutter-3.41.9`, for a frozen toolchain
 - `sha-<short>` — exact commit, for bisecting
 
-The smoke test runs inside the freshly built image: Flutter, Java, lefthook, the sqlite library, an **offline** `flutter pub get --enforce-lockfile` against the warm cache, a `bootstrap.sh --dry-run`, and `PATH` in a login shell.
+The smoke test runs inside the freshly built image: Flutter, Java, lefthook, vim, gh, git, git-filter-repo, ripgrep, the sqlite library, an **offline** `flutter pub get --enforce-lockfile` against the warm cache, a `bootstrap.sh --dry-run`, and `PATH` in a login shell.
 
 Authentication uses the workflow's `GITHUB_TOKEN` (`packages: write`): no secret to configure.
 

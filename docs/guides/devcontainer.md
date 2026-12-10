@@ -34,7 +34,7 @@ The image `ghcr.io/paolo-santucci/metra-devcontainer` is built by GitHub Actions
 
 | Shipped in the image | Note |
 | --- | --- |
-| Ubuntu 24.04 (`mcr.microsoft.com/devcontainers/base`) | user `vscode` (UID 1000), `sudo`, git, zsh |
+| Ubuntu 24.04 (`mcr.microsoft.com/devcontainers/base`) | user `vscode` (UID 1000), `sudo`, zsh |
 | Flutter SDK + Dart | **3.41.9**, same pin as every CI workflow |
 | Flutter Android engine artifacts | precached |
 | Warm pub cache | every package in `pubspec.lock`, so `flutter pub get` works offline |
@@ -43,7 +43,8 @@ The image `ghcr.io/paolo-santucci/metra-devcontainer` is built by GitHub Actions
 | `lcov` | the CI coverage gate |
 | `lefthook` | pre-commit `dart format` (`lefthook.yml`) |
 | `python3` + Pillow | `tools/compose-help-screenshot.py` |
-| `shellcheck`, `jq` | script hygiene |
+| `git`, `gh` (GitHub CLI), `git-filter-repo` | git from the base image (recent build); `gh` from GitHub's official apt repo |
+| `vim`, `ripgrep` (`rg`), `shellcheck`, `jq` | editing, search, script hygiene |
 | Emulator runtime libraries | so the emulator can start once installed |
 | VS Code: Dart + Flutter extensions | configured on `/home/vscode/flutter` |
 

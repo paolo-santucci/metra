@@ -60,6 +60,30 @@ void main() {
       );
     });
 
+    test('Dockerfile installs the required developer tools', () {
+      for (final pkg in ['vim', 'ripgrep', 'git-filter-repo', 'git']) {
+        expect(
+          RegExp('(^|\\s)${RegExp.escape(pkg)}(\\s|\$)', multiLine: true)
+              .hasMatch(dockerfile),
+          isTrue,
+          reason: '$pkg must be installed in the image',
+        );
+      }
+      expect(
+        dockerfile,
+        contains('apt-get install -y --no-install-recommends gh'),
+      );
+      for (final probe in [
+        'vim --version',
+        'gh --version',
+        'git --version',
+        'git filter-repo --version',
+        'rg --version',
+      ]) {
+        expect(workflow, contains(probe), reason: 'smoke test: $probe');
+      }
+    });
+
     test('Dockerfile does not download or install the Android SDK', () {
       expect(dockerfile, isNot(contains('sdkmanager --install')));
       expect(dockerfile, isNot(contains('commandlinetools-linux')));
