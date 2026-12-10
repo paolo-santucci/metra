@@ -95,9 +95,16 @@ The repository is in its early stages. Code will be added as development progres
 
 ## Development environment
 
-A prebuilt **Dev Container** (Flutter, JDK 17, sqlite/SQLCipher, lcov, lefthook, warm pub cache) is published to GitHub Container Registry as `ghcr.io/paolo-santucci/metra-devcontainer`. It works with Docker and Podman.
+A **development container** image (Flutter, JDK 17, sqlite/SQLCipher, lcov, lefthook, `git`, `gh`, `git-filter-repo`, `vim`, `ripgrep`, warm pub cache) is published to GitHub Container Registry as `ghcr.io/paolo-santucci/metra`. It runs with Podman (rootless, SELinux on), [airtight-box](https://github.com/paolo-santucci/airtight-box) or Docker; `metra-bootstrap` installs the Android SDK into your home (its licence forbids shipping it in the image) and sets up the checkout, and `metra-smoke-test` checks that the environment is healthy.
 
-How to use it — VS Code, Dev Container CLI, plain `docker`/`podman`, Android SDK bootstrap, devices, emulator: **[docs/guides/devcontainer.md](docs/guides/devcontainer.md)**.
+```bash
+podman run -it --rm --userns=keep-id:uid=1000,gid=1000 \
+    -v "$PWD":/workspace:Z -v metra-home:/home/dev \
+    ghcr.io/paolo-santucci/metra:latest
+metra-bootstrap
+```
+
+How to use it — Podman, airtight-box, Docker, the bootstrap, the smoke tests, devices, emulator, upgrades: **[CONTAINER.md](CONTAINER.md)**.
 
 -----
 

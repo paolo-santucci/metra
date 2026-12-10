@@ -15,13 +15,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Métra. If not, see <https://www.gnu.org/licenses/>.
 
-// Guards for the dev container (.devcontainer/) and the workflow that
-// publishes its image to GHCR (.github/workflows/devcontainer.yml):
+// Guards for the development container (container/) and the workflow that
+// publishes its image to GHCR (.github/workflows/container.yml):
 //
 //   * the Flutter version baked into the image follows the CI pin, so a
-//     Flutter upgrade cannot leave the dev container behind;
+//     Flutter upgrade cannot leave the container behind;
 //   * the Android SDK is never baked into the image (its licence forbids
-//     redistribution) — bootstrap.sh installs it into a volume instead;
+//     redistribution) — metra-bootstrap installs it into the user's home;
+//   * the image has the required developer tools and no passwordless sudo;
 //   * pull requests build the image but never push it;
 //   * the local OAuth keys file stays out of git.
 
@@ -30,69 +31,76 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('dev container guards', () {
-    late String dockerfile;
+  group('container guards', () {
+    late String containerfile;
+    late String bootstrap;
+    late String smokeTest;
     late String workflow;
 
     setUpAll(() {
-      dockerfile = File('.devcontainer/Dockerfile').readAsStringSync();
-      workflow = File('.github/workflows/devcontainer.yml').readAsStringSync();
+      containerfile = File('container/Containerfile').readAsStringSync();
+      bootstrap = File('container/bootstrap.sh').readAsStringSync();
+      smokeTest = File('container/smoke-test.sh').readAsStringSync();
+      workflow = File('.github/workflows/container.yml').readAsStringSync();
     });
 
-    test('Dockerfile Flutter pin matches quality.yml', () {
+    test('Containerfile Flutter pin matches quality.yml', () {
       final quality = File('.github/workflows/quality.yml').readAsStringSync();
       final ciPin = RegExp(r"flutter-version: '([^']+)'").firstMatch(quality);
       final imagePin = RegExp(
         r'^ARG FLUTTER_VERSION=(\S+)$',
         multiLine: true,
-      ).firstMatch(dockerfile);
+      ).firstMatch(containerfile);
       expect(ciPin, isNotNull, reason: 'quality.yml must pin flutter-version');
       expect(
         imagePin,
         isNotNull,
-        reason: 'Dockerfile must pin FLUTTER_VERSION',
+        reason: 'Containerfile must pin FLUTTER_VERSION',
       );
       expect(
         imagePin!.group(1),
         equals(ciPin!.group(1)),
-        reason: 'AGENTS.md: bump the dev container Flutter pin (and its '
+        reason: 'AGENTS.md: bump the container Flutter pin (and its '
             'FLUTTER_SHA256) together with the workflow pins',
       );
     });
 
-    test('Dockerfile installs the required developer tools', () {
+    test('Containerfile installs the required developer tools', () {
       for (final pkg in ['vim', 'ripgrep', 'git-filter-repo', 'git']) {
         expect(
           RegExp('(^|\\s)${RegExp.escape(pkg)}(\\s|\$)', multiLine: true)
-              .hasMatch(dockerfile),
+              .hasMatch(containerfile),
           isTrue,
           reason: '$pkg must be installed in the image',
         );
       }
       expect(
-        dockerfile,
+        containerfile,
         contains('apt-get install -y --no-install-recommends gh'),
       );
-      for (final probe in [
-        'vim --version',
-        'gh --version',
-        'git --version',
-        'git filter-repo --version',
-        'rg --version',
-      ]) {
-        expect(workflow, contains(probe), reason: 'smoke test: $probe');
+      for (final tool in ['gh', 'git-filter-repo', 'vim', 'rg', 'git']) {
+        expect(
+          smokeTest,
+          contains(' $tool '),
+          reason: 'the smoke test must exercise $tool',
+        );
       }
     });
 
-    test('Dockerfile does not download or install the Android SDK', () {
-      expect(dockerfile, isNot(contains('sdkmanager --install')));
-      expect(dockerfile, isNot(contains('commandlinetools-linux')));
+    test('Containerfile does not download or install the Android SDK', () {
+      expect(containerfile, isNot(contains('sdkmanager')));
+      expect(containerfile, isNot(contains('commandlinetools-linux')));
     });
 
-    test('bootstrap script installs the Android SDK', () {
-      final bootstrap = File('.devcontainer/bootstrap.sh').readAsStringSync();
+    test('Containerfile gives the development user no sudo', () {
+      expect(containerfile, isNot(contains('NOPASSWD')));
+      expect(containerfile, isNot(contains('sudoers')));
+    });
+
+    test('bootstrap installs the Android SDK after the licences', () {
       expect(bootstrap, contains('commandlinetools-linux'));
       expect(bootstrap, contains('--licenses'));
+      expect(bootstrap, contains('--accept-android-licenses'));
     });
 
     test('workflow pushes to GHCR, but never from a pull request', () {
@@ -100,41 +108,22 @@ void main() {
       expect(workflow, contains('packages: write'));
       expect(
         workflow,
-        contains("if: github.event_name != 'pull_request'"),
+        contains("github.event_name != 'pull_request'"),
         reason: 'login and push must be skipped on pull requests',
       );
     });
 
-    test('Docker and Podman configs use the image the workflow publishes', () {
-      expect(workflow, contains('/metra-devcontainer'));
-      for (final path in [
-        '.devcontainer/devcontainer.json',
-        '.devcontainer/podman/devcontainer.json',
-      ]) {
-        expect(
-          File(path).readAsStringSync(),
-          contains(
-            '"image": "ghcr.io/paolo-santucci/metra-devcontainer:latest"',
-          ),
-          reason: path,
-        );
-      }
-    });
-
-    test('Podman config maps the host user onto vscode via keep-id', () {
-      final config =
-          File('.devcontainer/podman/devcontainer.json').readAsStringSync();
-      expect(config, contains('--userns=keep-id:uid=1000,gid=1000'));
+    test('workflow and guide use the image name without a suffix', () {
+      expect(workflow, contains(r'ghcr.io/${OWNER,,}/metra"'));
       expect(
-        config,
-        contains('"updateRemoteUserUID": false'),
-        reason: 'remapping the UID on top of keep-id breaks file ownership',
+        File('CONTAINER.md').readAsStringSync(),
+        contains('ghcr.io/paolo-santucci/metra:latest'),
       );
     });
 
     test('local OAuth keys file is git-ignored', () {
       final gitignore = File('.gitignore').readAsStringSync();
-      expect(gitignore, contains('.devcontainer/dart-defines.json'));
+      expect(gitignore, contains('container/dart-defines.json'));
     });
   });
 }

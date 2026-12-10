@@ -1,0 +1,9 @@
+# Build context allowlist for container/Containerfile (context = repo root):
+# only what the image needs enters the build, never sources or secrets.
+*
+!pubspec.yaml
+!pubspec.lock
+!android/gradle/wrapper/gradle-wrapper.properties
+!container/profile.sh
+!container/bootstrap.sh
+!container/smoke-test.sh
