@@ -78,6 +78,8 @@ pending-consolidation:
 
 recently-completed:
   - date: 2026-12-10
+    summary: "docs(devcontainer) — usage guide split into docs/guides/devcontainer.md (incl. rootless Podman, verified with Podman 4.9 + devcontainer CLI, host UID 1500) and devcontainer-maintenance.md; new .devcontainer/podman/devcontainer.json (keep-id)."
+  - date: 2026-12-10
     summary: "feat(devcontainer) 51bdcef — prebuilt dev container (Flutter 3.41.9, JDK 17, sqlite/SQLCipher, lcov, lefthook, warm pub cache) built by devcontainer.yml and pushed to ghcr.io/paolo-santucci/metra-devcontainer; bootstrap.sh installs Android SDK into a volume; guide docs/guides/devcontainer.md; full suite green inside the image (2279 tests)."
   - date: 2026-11-14
     summary: "feat(ci) 9147736 — android-play.yml: manual-dispatch Play publish (build AAB, jarsigner verify, upload via API), guard test, internal guide, Jekyll exclude for docs/guides/."
