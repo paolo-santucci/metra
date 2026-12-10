@@ -93,6 +93,14 @@ The repository is in its early stages. Code will be added as development progres
 
 -----
 
+## Development environment
+
+A prebuilt **Dev Container** (Flutter, JDK 17, sqlite/SQLCipher, lcov, lefthook, warm pub cache) is published to GitHub Container Registry as `ghcr.io/paolo-santucci/metra-devcontainer`. It works with Docker and Podman.
+
+How to use it — VS Code, Dev Container CLI, plain `docker`/`podman`, Android SDK bootstrap, devices, emulator: **[docs/guides/devcontainer.md](docs/guides/devcontainer.md)**.
+
+-----
+
 ## Contributing
 
 The project is in its early stages. Contribution guidelines will be added once the codebase is stable.

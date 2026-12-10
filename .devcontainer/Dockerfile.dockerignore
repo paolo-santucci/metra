@@ -1,0 +1,5 @@
+# Build context allowlist for .devcontainer/Dockerfile (context = repo root).
+*
+!pubspec.yaml
+!pubspec.lock
+!.devcontainer/motd.txt

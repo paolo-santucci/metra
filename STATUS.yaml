@@ -1,5 +1,5 @@
 schema-version: 2
-last-updated: "2026-11-14T21:17:00+01:00"
+last-updated: "2026-12-10T10:30:00+01:00"
 active-plan: null
 last-plan: "docs/plans/archive/sp-20261109-timeline-filter-symptoms-note-search-plan.md"
 
@@ -77,6 +77,12 @@ pending-consolidation:
     has-spec-impact: true
 
 recently-completed:
+  - date: 2026-12-10
+    summary: "feat(devcontainer) — image now ships vim, gh (official GitHub apt repo), git-filter-repo, ripgrep; git from base image (2.51). Smoke + guard tests check them. gh repo step not buildable from the authoring session (cli.github.com blocked) — first CI run verifies it."
+  - date: 2026-12-10
+    summary: "docs(devcontainer) — usage guide split into docs/guides/devcontainer.md (incl. rootless Podman, verified with Podman 4.9 + devcontainer CLI, host UID 1500) and devcontainer-maintenance.md; new .devcontainer/podman/devcontainer.json (keep-id)."
+  - date: 2026-12-10
+    summary: "feat(devcontainer) 51bdcef — prebuilt dev container (Flutter 3.41.9, JDK 17, sqlite/SQLCipher, lcov, lefthook, warm pub cache) built by devcontainer.yml and pushed to ghcr.io/paolo-santucci/metra-devcontainer; bootstrap.sh installs Android SDK into a volume; guide docs/guides/devcontainer.md; full suite green inside the image (2279 tests)."
   - date: 2026-11-14
     summary: "feat(ci) 9147736 — android-play.yml: manual-dispatch Play publish (build AAB, jarsigner verify, upload via API), guard test, internal guide, Jekyll exclude for docs/guides/."
   - date: 2026-11-14
@@ -91,6 +97,8 @@ recently-completed:
 in-progress: []
 
 next-steps:
+  - "After the first devcontainer.yml run on main: make the GHCR package metra-devcontainer public (docs/guides/devcontainer.md §8), then try bootstrap.sh --android-only + a debug APK build inside the container (Android SDK download not testable in the authoring session)."
+  - "tools/setup-environment.sh is referenced by AGENTS.md and tools/install-android-emulator.sh but is not in the repo — commit it or drop the references."
   - "Verify the 1.2.0+15 internal build on a physical device (upload through the internal testing opt-in link, not the CI artifact)."
   - "Fix the sp-20260712 pending-consolidation entry's section-anchor in docs/specs/archive/ (googledriveprovider slug), then run /finalize-plan — the drain is oldest-first stop-on-fail and currently blocks the clean sp-20261109 timeline entry (6 deltas, exit 0) behind it."
   - "Manual E2E Drive round-trip gate (OQ-QA-05) plus live privacy-policy URL before dispatching any non-internal track: back up to Google Drive -> download .enc -> verify unreadable binary -> restore on a 2nd Android device -> data identical."

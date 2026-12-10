@@ -1,0 +1,50 @@
+// Métra — prebuilt dev container for rootless Podman (Fedora, Silverblue…).
+//
+// Same image as ../devcontainer.json. Differences:
+//   - --userns=keep-id:uid=1000,gid=1000 maps YOUR host user onto the image
+//     user `vscode` (UID 1000) whatever your host UID is, so files created in
+//     the workspace stay owned by you on the host;
+//   - updateRemoteUserUID is off: the user namespace already does the mapping;
+//   - --security-opt label=disable lets the container read the bind-mounted
+//     workspace on SELinux hosts without relabelling your home directory.
+// Usage guide: docs/guides/devcontainer.md (§4 "Start with Podman")
+{
+  "name": "Métra (prebuilt image, Podman)",
+  "image": "ghcr.io/paolo-santucci/metra-devcontainer:latest",
+  "remoteUser": "vscode",
+  "containerUser": "vscode",
+  "updateRemoteUserUID": false,
+
+  "mounts": [
+    "source=metra-android-sdk,target=/home/vscode/android-sdk,type=volume",
+    "source=metra-gradle,target=/home/vscode/.gradle,type=volume"
+  ],
+
+  // Optional additions (see the guide):
+  //   "--device=/dev/kvm", "--group-add=keep-groups"   Android emulator
+  "runArgs": [
+    "--userns=keep-id:uid=1000,gid=1000",
+    "--security-opt=label=disable"
+  ],
+
+  "postCreateCommand": "bash .devcontainer/bootstrap.sh --project-only",
+
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Dart-Code.dart-code",
+        "Dart-Code.flutter"
+      ],
+      "settings": {
+        "dart.flutterSdkPath": "/home/vscode/flutter",
+        "dart.checkForSdkUpdates": false
+      }
+    }
+  }
+}
