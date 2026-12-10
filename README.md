@@ -93,6 +93,21 @@ The repository is in its early stages. Code will be added as development progres
 
 -----
 
+## Development environment
+
+A prebuilt **Dev Container** (Flutter 3.41.9, JDK 17, sqlite/SQLCipher, lcov, lefthook, warm pub cache) is published to GitHub Container Registry as `ghcr.io/paolo-santucci/metra-devcontainer` by the `Dev Container` workflow.
+
+1. Open the repository in VS Code → **Dev Containers: Reopen in Container** → *Métra (prebuilt image)*.
+2. Inside the container, install the Android SDK once (it cannot be redistributed in the image):
+   ```bash
+   bash .devcontainer/bootstrap.sh --android-only
+   ```
+3. `make test`.
+
+Full instructions — devices, emulator, OAuth keys, Podman, publishing and maintenance: **[docs/guides/devcontainer.md](docs/guides/devcontainer.md)**.
+
+-----
+
 ## Contributing
 
 The project is in its early stages. Contribution guidelines will be added once the codebase is stable.

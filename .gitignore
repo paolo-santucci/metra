@@ -55,3 +55,6 @@ app.*.map.json
 test/**/failures/
 .trash/
 .claude_reminder
+
+# Dev container: local OAuth keys for --dart-define-from-file
+.devcontainer/dart-defines.json
