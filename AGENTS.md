@@ -58,7 +58,7 @@ Métra — privacy-first, local-first menstrual cycle tracker. Flutter app (Andr
 - Development happens inside a Linux distrobox — **no Mac, no iOS simulator**. iOS builds run only on the GitHub Actions macOS runner; iOS verification is TestFlight on a physical device. Do not write code whose verification depends on a local iOS simulator.
 - Drift/SQLCipher tests need a native `libsqlite3.so` the distrobox lacks. Workaround before running tests locally:
   `mkdir -p /tmp/sqlitelib && ln -sf /usr/lib/x86_64-linux-gnu/libsqlite3.so.0 /tmp/sqlitelib/libsqlite3.so` then `LD_LIBRARY_PATH=/tmp/sqlitelib flutter test`
-- Development container (`container/`, image `ghcr.io/paolo-santucci/metra` built by `container.yml`, guide `CONTAINER.md`, common parts in the `container/common` submodule): Flutter, JDK 17, native sqlite libs (no `LD_LIBRARY_PATH` workaround needed), lcov, lefthook, `just`, user `dev` without sudo. The Android SDK is not in the image — `metra-bootstrap` installs it into `~/Android/Sdk` after the licences are accepted, and also sets up git/gh, caches, pub get, codegen and lefthook; `metra-smoke-test [--project|--full]` checks the environment. The emulator runs in the `android-dev-support` distrobox, not in the image. When bumping Flutter, also bump `FLUTTER_VERSION`/`FLUTTER_SHA256` in `container/Containerfile` (`test/ci/container_test.dart` enforces it). OAuth keys for local builds: `container/dart-defines.json` (git-ignored). Container rules: see *Development container* below.
+- Development container (`container/`, image `ghcr.io/paolo-santucci/metra` built by `container.yml`, guide `CONTAINER.md`, common parts in the `container/common` submodule): Flutter, JDK 17, native sqlite libs (no `LD_LIBRARY_PATH` workaround needed), lcov, lefthook, `just`, user `dev` without sudo. The Android SDK is not in the image — `metra-bootstrap` installs it into `~/Android/Sdk` after the licences are accepted, and also sets up git/gh, caches, pub get, codegen and lefthook; `metra-smoke-test [--project|--full]` checks the environment. Agents run the app on the headless emulator in the container (`android-headless start | screenshot | stop`, needs a box created with `--kvm`); the windowed emulator for the user runs in the `android-dev-support` distrobox. When bumping Flutter, also bump `FLUTTER_VERSION`/`FLUTTER_SHA256` in `container/Containerfile` (`test/ci/container_test.dart` enforces it). OAuth keys for local builds: `container/dart-defines.json` (git-ignored). Container rules: see *Development container* below.
 - Fresh machine bootstrap: `bash tools/setup-environment.sh` (Ubuntu 24.04/26.04 incl. Distrobox; installs Flutter 3.41.9, JDK 17, Android SDKs, native sqlite/SQLCipher libs; `--dry-run` available).
 - Pre-commit: lefthook (`sudo dnf install lefthook && lefthook install` once per clone) formats staged `.dart` files in place.
 - Backup-related builds need OAuth credentials via `--dart-define=DROPBOX_APP_KEY=... --dart-define=GOOGLE_OAUTH_CLIENT_ID=...` (CI injects them from secrets).
@@ -124,9 +124,20 @@ When you change the container:
   it is green on the pull request. Report the run; do not claim checks you
   did not run.
 
-Android apps are run on the emulator of the `android-dev-support` distrobox,
-not in this container: build the APK here, install it from the box with
-`adb install`. Never run this repository's scripts or builds in the box.
+Android apps: the user runs them on the windowed emulator of the
+`android-dev-support` distrobox. Never run this repository's scripts or
+builds in that box. You run the app yourself on the **headless emulator in
+this container** (`CONTAINER.md`, "Physical device and emulator"):
+
+```bash
+android-headless start                 # boots metra-api36, prints emulator-5554
+flutter run -d emulator-5554 --dart-define-from-file=container/dart-defines.json
+android-headless screenshot /tmp/screen.png   # then look at the PNG
+android-headless stop                  # when you are done
+```
+
+It needs `/dev/kvm`: if `android-headless start` reports none, say that the
+box must be recreated with `--kvm`; do not try to work around it.
 
 ## Docs map
 

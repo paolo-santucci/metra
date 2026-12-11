@@ -26,8 +26,11 @@
 #   (default)   image: JDK 17, Flutter and Dart at the pinned version, the
 #               native sqlite/SQLCipher libraries the Drift tests load, lcov,
 #               lefthook, Pillow, the seeds, the Android SDK in the user's
-#               home if metra-bootstrap has installed it (a warning if not).
+#               home if metra-bootstrap has installed it (a warning if not),
+#               the headless emulator when /dev/kvm is there.
 #               No repository, no network.
+#   --emulator  (with any level) also boots the headless emulator, takes a
+#               screenshot and stops it: a few minutes, needs /dev/kvm.
 #   --project   also the Android SDK (required from this level on) and the
 #               checkout: its Flutter pin matches the image, the OAuth keys
 #               file is ignored, dependencies resolve, the container guard
@@ -51,8 +54,15 @@ cc_is_checkout() { [[ -f "$1/pubspec.yaml" ]] && grep -q '^name: metra$' "$1/pub
 . "$CC_ROOT/stacks/flutter/smoke.sh"
 # shellcheck source=stacks/android-sdk/smoke.sh
 . "$CC_ROOT/stacks/android-sdk/smoke.sh"
+# shellcheck source=stacks/android-emulator/smoke.sh
+. "$CC_ROOT/stacks/android-emulator/smoke.sh"
 # shellcheck source=stacks/gradle/smoke.sh
 . "$CC_ROOT/stacks/gradle/smoke.sh"
+
+# Keep in step with container/bootstrap.sh.
+CC_ANDROID_EMULATOR_API=36
+CC_ANDROID_EMULATOR_DEVICE=pixel_6
+CC_ANDROID_EMULATOR_AVD=metra-api36
 
 # flutter_default NAME FALLBACK: a default the pinned Flutter's Gradle plugin
 # sets (compileSdkVersion, ndkVersion); the bootstrap installs the same.
@@ -115,6 +125,7 @@ cc_smoke_image() {
     cc_check "lefthook runs (pre-commit formatter)" lefthook version
 
     cc_android_sdk_smoke
+    cc_android_emulator_smoke
     cc_gradle_smoke
 }
 

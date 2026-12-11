@@ -25,6 +25,8 @@
 //   * the image is built on the common container parts (the container/common
 //     submodule, paolo-santucci/common-container), which install and exercise
 //     the required developer tools, and has no passwordless sudo;
+//   * agents get the headless Android emulator of the common
+//     android-emulator stack, and CI boots it with KVM;
 //   * pull requests build the image but never push it;
 //   * the local OAuth keys file stays out of git.
 
@@ -107,6 +109,26 @@ void main() {
         contains(r'. "$CC_ROOT/stacks/android-sdk/bootstrap.sh"'),
       );
       expect(bootstrap, contains('cc_android_sdk_step'));
+    });
+
+    test('agents get the headless emulator, and CI boots it', () {
+      // The emulator and its system image are installed by the bootstrap,
+      // after the SDK licences, like the rest of the SDK; the image only
+      // carries their libraries and the android-headless command.
+      expect(containerfile, contains('install/android-emulator-runtime.sh'));
+      expect(containerfile, contains('/usr/local/bin/android-headless'));
+      expect(
+        bootstrap,
+        contains(r'. "$CC_ROOT/stacks/android-emulator/bootstrap.sh"'),
+      );
+      expect(bootstrap, contains('cc_android_emulator_step'));
+      expect(
+        smokeTest,
+        contains(r'. "$CC_ROOT/stacks/android-emulator/smoke.sh"'),
+      );
+      expect(smokeTest, contains('cc_android_emulator_smoke'));
+      expect(workflow, contains('--device /dev/kvm'));
+      expect(workflow, contains('metra-smoke-test --emulator'));
     });
 
     test('workflow pushes to GHCR, but never from a pull request', () {

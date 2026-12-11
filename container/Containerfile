@@ -35,14 +35,17 @@
 #   - seeds the bootstrap copies into the user's home: the pub cache for
 #     pubspec.lock and the Gradle distribution android/gradlew pins
 #   - a non-root user `dev` (uid/gid 1000), without sudo
+#   - the system libraries of the headless Android emulator and the
+#     `android-headless` command (container/common/stacks/android-emulator)
 #
-# NOT here, installed by metra-bootstrap instead: the Android SDK (its
-# licence forbids redistribution, each user accepts it) and the per-user
-# state (git identity, GitHub login, Flutter settings, caches, the OAuth keys
-# file).
+# NOT here, installed by metra-bootstrap instead: the Android SDK, the
+# emulator and its system image (their licence forbids redistribution, each
+# user accepts it) and the per-user state (git identity, GitHub login,
+# Flutter settings, caches, the OAuth keys file).
 #
-# The Android emulator does not run in this image: it runs, with the GPU, in
-# the android-dev-support distrobox (CONTAINER.md, "Android emulator").
+# Two emulators (CONTAINER.md, "Physical device and emulator"): agents run
+# the headless one inside this container, created with /dev/kvm; you run the
+# windowed one, with the GPU, in the android-dev-support distrobox.
 #
 # Build context is the REPOSITORY ROOT, with the container/common submodule
 # checked out; .dockerignore lets only what the image needs through:
@@ -78,6 +81,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
 #   tests:     libsqlite3-dev (the unversioned libsqlite3.so package:sqlite3
 #              opens), sqlite3, libsqlcipher-dev, lcov
 #   docs:      python3-pil (tools/compose-help-screenshot.py)
+# and the libraries the headless emulator loads
+# (install/android-emulator-runtime.sh; android-headless points into the
+# common library, copied last),
 # then the user and the directories Flutter and the seeds go into. The
 # Flutter checkout is marked safe for any uid in /etc/gitconfig: the flutter
 # tool runs git in it, and a container started with another uid would
@@ -92,9 +98,12 @@ RUN /usr/local/lib/common-container/install/base-ubuntu.sh \
         openjdk-17-jdk-headless \
         python3-pil \
         sqlite3 \
+ && /usr/local/lib/common-container/install/android-emulator-runtime.sh \
  && /usr/local/lib/common-container/install/user.sh \
         --dir /opt/flutter --dir /opt/pub-cache-seed --dir /opt/gradle-seed \
         --safe-dir /opt/flutter \
+ && ln -s /usr/local/lib/common-container/stacks/android-emulator/android-headless.sh \
+        /usr/local/bin/android-headless \
  && ln -s "$(dirname "$(dirname "$(readlink -f /usr/lib/jvm/java-17-openjdk-*/bin/javac)")")" \
         /usr/lib/jvm/java-17
 

@@ -104,7 +104,7 @@ podman run -it --rm --userns=keep-id:uid=1000,gid=1000 \
 metra-bootstrap
 ```
 
-How to use it — Podman, airtight-box, Docker, the bootstrap, the smoke tests, devices, the emulator (in the `android-dev-support` distrobox), upgrades: **[CONTAINER.md](CONTAINER.md)**.
+How to use it — Podman, airtight-box, Docker, the bootstrap, the smoke tests, devices, the Android emulators (headless in the container for agents, windowed in the `android-dev-support` distrobox), upgrades: **[CONTAINER.md](CONTAINER.md)**.
 
 -----
 
