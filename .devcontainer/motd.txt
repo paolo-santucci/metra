@@ -1,5 +1,0 @@
-
-  Métra dev container — Flutter, JDK 17, sqlite/SQLCipher, lcov, lefthook
-  Guide: docs/guides/devcontainer.md
-    make test                         run the test suite
-    bash .devcontainer/bootstrap.sh   install Android SDK / refresh the project

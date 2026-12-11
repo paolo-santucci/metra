@@ -1,0 +1,27 @@
+# Build context allowlist for container/Containerfile (context = repo root):
+# only what the image needs enters the build, never sources or secrets. The
+# common parts come from the container/common submodule.
+**
+!container/
+container/**
+!container/Containerfile
+!container/bootstrap.sh
+!container/smoke-test.sh
+!container/profile.sh
+!container/common/
+container/common/**
+!container/common/install/
+!container/common/install/**
+!container/common/lib/
+!container/common/lib/**
+!container/common/stacks/
+!container/common/stacks/**
+!pubspec.yaml
+!pubspec.lock
+!android/
+android/**
+!android/gradle/
+android/gradle/**
+!android/gradle/wrapper/
+android/gradle/wrapper/**
+!android/gradle/wrapper/gradle-wrapper.properties

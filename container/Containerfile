@@ -1,0 +1,181 @@
+# Copyright (C) 2026  Paolo Santucci
+#
+# This file is part of Métra.
+#
+# Métra is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published
+# by the Free Software Foundation, either version 3 of the License,
+# or (at your option) any later version.
+#
+# Métra is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with Métra. If not, see <https://www.gnu.org/licenses/>.
+
+
+# container/Containerfile — the Métra development image.
+#
+# Published by .github/workflows/container.yml as
+#   ghcr.io/paolo-santucci/metra
+# and documented in CONTAINER.md. Rules: container/common/RULES.md.
+#
+# Everything that may be redistributed is installed here:
+#   - the common developer tools (vim, gh, git, git-filter-repo, ripgrep,
+#     just, shellcheck, jq, python3, ...) from container/common/install
+#   - Flutter + Dart (pinned and checksum-verified, same pin as every CI
+#     workflow), with the Android engine artifacts precached
+#   - JDK 17, the one android/app/build.gradle.kts targets
+#   - native sqlite and SQLCipher libraries: the Drift tests dlopen()
+#     libsqlite3.so, so no LD_LIBRARY_PATH workaround is needed here
+#   - lcov (the CI coverage gate), lefthook (the pre-commit formatter),
+#     Pillow (tools/compose-help-screenshot.py)
+#   - seeds the bootstrap copies into the user's home: the pub cache for
+#     pubspec.lock and the Gradle distribution android/gradlew pins
+#   - a non-root user `dev` (uid/gid 1000), without sudo
+#
+# NOT here, installed by metra-bootstrap instead: the Android SDK (its
+# licence forbids redistribution, each user accepts it) and the per-user
+# state (git identity, GitHub login, Flutter settings, caches, the OAuth keys
+# file).
+#
+# The Android emulator does not run in this image: it runs, with the GPU, in
+# the android-dev-support distrobox (CONTAINER.md, "Android emulator").
+#
+# Build context is the REPOSITORY ROOT, with the container/common submodule
+# checked out; .dockerignore lets only what the image needs through:
+#   git submodule update --init
+#   podman build -f container/Containerfile -t metra .
+#
+# linux/amd64 only: Flutter and the Android SDK have no Linux arm64 builds.
+
+FROM docker.io/library/ubuntu:24.04
+
+# Keep in sync with flutter-version in .github/workflows/*.yml
+# (test/ci/container_test.dart enforces it).
+ARG FLUTTER_VERSION=3.41.9
+ARG FLUTTER_SHA256=cf2631dde02570733921a530f47a96abe896b5e334682d2743c29530ea88bb2e
+ARG LEFTHOOK_VERSION=2.3.2
+ARG LEFTHOOK_SHA256=7ecd1a3aa4f4de21226e0d2ad3f17752872594ae96a48b2d3ada38b1428a0cfe
+
+LABEL org.opencontainers.image.title="metra" \
+      org.opencontainers.image.description="Development environment for Métra (Flutter ${FLUTTER_VERSION}, JDK 17)" \
+      org.opencontainers.image.source="https://github.com/paolo-santucci/metra" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Etc/UTC
+
+# ---------------------------------------------------------------------------
+# System packages: the common set (container/common/install/base-ubuntu.sh)
+# plus
+#   Flutter:   libglu1-mesa
+#   Android:   openjdk-17-jdk-headless
+#   tests:     libsqlite3-dev (the unversioned libsqlite3.so package:sqlite3
+#              opens), sqlite3, libsqlcipher-dev, lcov
+#   docs:      python3-pil (tools/compose-help-screenshot.py)
+# then the user and the directories Flutter and the seeds go into. The
+# Flutter checkout is marked safe for any uid in /etc/gitconfig: the flutter
+# tool runs git in it, and a container started with another uid would
+# otherwise hit "dubious ownership".
+# ---------------------------------------------------------------------------
+COPY container/common/install/ /usr/local/lib/common-container/install/
+RUN /usr/local/lib/common-container/install/base-ubuntu.sh \
+        lcov \
+        libglu1-mesa \
+        libsqlcipher-dev \
+        libsqlite3-dev \
+        openjdk-17-jdk-headless \
+        python3-pil \
+        sqlite3 \
+ && /usr/local/lib/common-container/install/user.sh \
+        --dir /opt/flutter --dir /opt/pub-cache-seed --dir /opt/gradle-seed \
+        --safe-dir /opt/flutter \
+ && ln -s "$(dirname "$(dirname "$(readlink -f /usr/lib/jvm/java-17-openjdk-*/bin/javac)")")" \
+        /usr/lib/jvm/java-17
+
+# ---------------------------------------------------------------------------
+# lefthook (pre-commit formatter, see lefthook.yml): the static linux-x64
+# binary upstream publishes on the npm registry, checksum-verified.
+# ---------------------------------------------------------------------------
+RUN curl -fsSL -o /tmp/lefthook.tgz \
+        "https://registry.npmjs.org/lefthook-linux-x64/-/lefthook-linux-x64-${LEFTHOOK_VERSION}.tgz" \
+ && echo "${LEFTHOOK_SHA256}  /tmp/lefthook.tgz" | sha256sum -c - \
+ && tar -xzf /tmp/lefthook.tgz -C /tmp \
+ && install -m 0755 /tmp/package/bin/lefthook /usr/local/bin/lefthook \
+ && rm -rf /tmp/lefthook.tgz /tmp/package \
+ && lefthook version
+
+# ANDROID_HOME depends on the home directory, which differs between Podman
+# (/home/dev) and airtight-box (/home/NAME): profile.sh sets it.
+ENV JAVA_HOME=/usr/lib/jvm/java-17 \
+    FLUTTER_ROOT=/opt/flutter \
+    METRA_FLUTTER_VERSION=${FLUTTER_VERSION} \
+    FLUTTER_SUPPRESS_ANALYTICS=true \
+    DART_SUPPRESS_ANALYTICS=true
+ENV PATH=/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}
+
+COPY container/profile.sh /tmp/profile.sh
+RUN /usr/local/lib/common-container/install/profile.sh metra /tmp/profile.sh \
+ && rm /tmp/profile.sh
+
+USER dev
+
+# ---------------------------------------------------------------------------
+# Flutter SDK, pinned and checksum-verified, then the Android engine
+# artifacts. Linux, web and desktop targets are off: Métra ships Android and
+# iOS only. Analytics are off (Métra is a no-telemetry project); the
+# bootstrap repeats these settings in each user's home, where Flutter keeps
+# them.
+# ---------------------------------------------------------------------------
+COPY --chown=1000:1000 container/common/stacks/flutter/install.sh /tmp/flutter-install.sh
+RUN FLUTTER_CONFIG_FLAGS="--no-enable-web --no-enable-linux-desktop --no-enable-macos-desktop --no-enable-windows-desktop" \
+    FLUTTER_PRECACHE_FLAGS="--android --no-ios --no-web --no-linux --no-macos --no-windows --no-fuchsia" \
+    /tmp/flutter-install.sh --archive "${FLUTTER_VERSION}" "${FLUTTER_SHA256}" \
+ && rm /tmp/flutter-install.sh
+
+# ---------------------------------------------------------------------------
+# Seeds. metra-bootstrap copies them into the user's home (~/.pub-cache,
+# ~/.gradle), which persists with airtight-box or a home volume, so the first
+# `flutter pub get` resolves offline and the first Android build does not
+# fetch Gradle.
+#   pub:    every package in pubspec.lock. `generate: true` is dropped from
+#           the scratch copy only: there is no l10n.yaml/ARB here.
+#   Gradle: the distribution android/gradle/wrapper pins, fetched with the
+#           wrapper Flutter ships (android/gradlew is generated, not
+#           committed).
+# ---------------------------------------------------------------------------
+COPY --chown=1000:1000 pubspec.yaml pubspec.lock /tmp/pubwarm/
+RUN cd /tmp/pubwarm \
+ && sed -i '/^  generate: true/d' pubspec.yaml \
+ && PUB_CACHE=/opt/pub-cache-seed flutter pub get --enforce-lockfile \
+ && cd / \
+ && rm -rf /tmp/pubwarm
+
+COPY --chown=1000:1000 container/common/stacks/gradle/seed.sh /tmp/gradle-seed.sh
+COPY --chown=1000:1000 android/gradle/wrapper/gradle-wrapper.properties \
+     /tmp/gradle-warmup/gradle/wrapper/gradle-wrapper.properties
+RUN cp /opt/flutter/bin/cache/artifacts/gradle_wrapper/gradlew /tmp/gradle-warmup/gradlew \
+ && cp /opt/flutter/bin/cache/artifacts/gradle_wrapper/gradle/wrapper/gradle-wrapper.jar \
+        /tmp/gradle-warmup/gradle/wrapper/ \
+ && chmod +x /tmp/gradle-warmup/gradlew \
+ && /tmp/gradle-seed.sh /tmp/gradle-warmup \
+ && rm -rf /tmp/gradle-warmup /tmp/gradle-seed.sh
+
+# ---------------------------------------------------------------------------
+# The common library and the project's scripts, last: editing them never
+# rebuilds the layers above.
+#   metra-bootstrap    per-user, per-checkout set-up
+#   metra-smoke-test   environment health checks
+# ---------------------------------------------------------------------------
+COPY container/common/lib/ /usr/local/lib/common-container/lib/
+COPY container/common/stacks/ /usr/local/lib/common-container/stacks/
+COPY container/bootstrap.sh  /usr/local/bin/metra-bootstrap
+COPY container/smoke-test.sh /usr/local/bin/metra-smoke-test
+
+WORKDIR /workspace
+CMD ["bash", "-l"]
