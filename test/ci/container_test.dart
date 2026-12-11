@@ -22,7 +22,9 @@
 //     Flutter upgrade cannot leave the container behind;
 //   * the Android SDK is never baked into the image (its licence forbids
 //     redistribution) — metra-bootstrap installs it into the user's home;
-//   * the image has the required developer tools and no passwordless sudo;
+//   * the image is built on the common container parts (the container/common
+//     submodule, paolo-santucci/common-container), which install and exercise
+//     the required developer tools, and has no passwordless sudo;
 //   * pull requests build the image but never push it;
 //   * the local OAuth keys file stays out of git.
 
@@ -65,26 +67,21 @@ void main() {
       );
     });
 
-    test('Containerfile installs the required developer tools', () {
-      for (final pkg in ['vim', 'ripgrep', 'git-filter-repo', 'git']) {
-        expect(
-          RegExp('(^|\\s)${RegExp.escape(pkg)}(\\s|\$)', multiLine: true)
-              .hasMatch(containerfile),
-          isTrue,
-          reason: '$pkg must be installed in the image',
-        );
-      }
+    test('the image uses the common container parts', () {
+      // base-ubuntu.sh installs vim, gh, git, git-filter-repo, ripgrep and
+      // just; lib/smoke.sh exercises each of them.
       expect(
         containerfile,
-        contains('apt-get install -y --no-install-recommends gh'),
+        contains('container/common/install/base-ubuntu.sh'),
+        reason: 'the required developer tools come from the common base',
       );
-      for (final tool in ['gh', 'git-filter-repo', 'vim', 'rg', 'git']) {
-        expect(
-          smokeTest,
-          contains(' $tool '),
-          reason: 'the smoke test must exercise $tool',
-        );
-      }
+      expect(containerfile, contains('container/common/install/user.sh'));
+      expect(smokeTest, contains(r'. "$CC_ROOT/lib/smoke.sh"'));
+      expect(bootstrap, contains(r'. "$CC_ROOT/lib/bootstrap.sh"'));
+      expect(
+        File('.gitmodules').readAsStringSync(),
+        contains('https://github.com/paolo-santucci/common-container'),
+      );
     });
 
     test('Containerfile does not download or install the Android SDK', () {
@@ -98,9 +95,14 @@ void main() {
     });
 
     test('bootstrap installs the Android SDK after the licences', () {
-      expect(bootstrap, contains('commandlinetools-linux'));
-      expect(bootstrap, contains('--licenses'));
-      expect(bootstrap, contains('--accept-android-licenses'));
+      // The common android-sdk stack downloads the command-line tools and
+      // installs packages only once the licences are accepted
+      // (--accept-android-licenses or the interactive sdkmanager --licenses).
+      expect(
+        bootstrap,
+        contains(r'. "$CC_ROOT/stacks/android-sdk/bootstrap.sh"'),
+      );
+      expect(bootstrap, contains('cc_android_sdk_step'));
     });
 
     test('workflow pushes to GHCR, but never from a pull request', () {

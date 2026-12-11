@@ -95,7 +95,7 @@ The repository is in its early stages. Code will be added as development progres
 
 ## Development environment
 
-A **development container** image (Flutter, JDK 17, sqlite/SQLCipher, lcov, lefthook, `git`, `gh`, `git-filter-repo`, `vim`, `ripgrep`, warm pub cache) is published to GitHub Container Registry as `ghcr.io/paolo-santucci/metra`. It runs with Podman (rootless, SELinux on), [airtight-box](https://github.com/paolo-santucci/airtight-box) or Docker; `metra-bootstrap` installs the Android SDK into your home (its licence forbids shipping it in the image) and sets up the checkout, and `metra-smoke-test` checks that the environment is healthy.
+A **development container** image (Flutter, JDK 17, sqlite/SQLCipher, lcov, lefthook, `git`, `gh`, `git-filter-repo`, `vim`, `ripgrep`, `just`, warm pub cache) is published to GitHub Container Registry as `ghcr.io/paolo-santucci/metra`; its common parts come from the `container/common` submodule ([common-container](https://github.com/paolo-santucci/common-container)). It runs with Podman (rootless, SELinux on), [airtight-box](https://github.com/paolo-santucci/airtight-box) or Docker; `metra-bootstrap` installs the Android SDK into your home (its licence forbids shipping it in the image) and sets up the checkout, and `metra-smoke-test` checks that the environment is healthy.
 
 ```bash
 podman run -it --rm --userns=keep-id:uid=1000,gid=1000 \
@@ -104,7 +104,7 @@ podman run -it --rm --userns=keep-id:uid=1000,gid=1000 \
 metra-bootstrap
 ```
 
-How to use it — Podman, airtight-box, Docker, the bootstrap, the smoke tests, devices, emulator, upgrades: **[CONTAINER.md](CONTAINER.md)**.
+How to use it — Podman, airtight-box, Docker, the bootstrap, the smoke tests, devices, the emulator (in the `android-dev-support` distrobox), upgrades: **[CONTAINER.md](CONTAINER.md)**.
 
 -----
 

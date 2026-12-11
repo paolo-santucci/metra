@@ -1,5 +1,5 @@
 schema-version: 2
-last-updated: "2026-12-10T22:01:00+01:00"
+last-updated: "2026-12-11T07:40:00+01:00"
 active-plan: null
 last-plan: "docs/plans/archive/sp-20261109-timeline-filter-symptoms-note-search-plan.md"
 
@@ -95,12 +95,12 @@ recently-completed:
     summary: "chore(release) d66d255 — version bumped to 1.2.0+27 for TestFlight."
 
 in-progress:
-  - summary: "chore(container) — VS Code dev container replaced by container/ (Containerfile, metra-bootstrap, metra-smoke-test, profile.sh), CONTAINER.md and container.yml; image ghcr.io/paolo-santucci/metra (user dev, no sudo, Android SDK installed by the bootstrap into ~/Android/Sdk); guard test now test/ci/container_test.dart. Branch claude/container-restructure, PR open."
-    files: [container/, CONTAINER.md, .github/workflows/container.yml, test/ci/container_test.dart, .dockerignore, .gitignore, README.md, AGENTS.md]
-    next: "Wait for the Container image and Quality workflows on the PR (image smoke, bootstrap + debug APK build, guard tests), fix anything red, then merge."
+  - summary: "chore(container) — VS Code dev container replaced by container/ (Containerfile, metra-bootstrap, metra-smoke-test, profile.sh), CONTAINER.md and container.yml; image ghcr.io/paolo-santucci/metra (user dev, no sudo, Android SDK installed by the bootstrap into ~/Android/Sdk); guard test now test/ci/container_test.dart. Then rebuilt on paolo-santucci/common-container (container/common submodule, Dependabot gitsubmodule; adds just) and the emulator moved out of the image to the android-dev-support distrobox (--with-emulator, --emulator and emulator_check removed). Branch claude/container-restructure, PR #40 open."
+    files: [container/, container/common, .gitmodules, CONTAINER.md, .github/workflows/container.yml, .github/dependabot.yml, test/ci/container_test.dart, .dockerignore, .gitignore, README.md, AGENTS.md]
+    next: "Wait for the Container image and Quality workflows on PR #40 (image smoke, bootstrap + debug APK build, guard tests, dart format of container_test.dart — not run locally, no Flutter in the authoring session), fix anything red, then merge."
 
 next-steps:
-  - "After the first container.yml run on main: make the GHCR package metra public (the old metra-devcontainer package can then be deleted) and dispatch the workflow once with emulator_check."
+  - "After the first container.yml run on main: make the GHCR package metra public (the old metra-devcontainer package can then be deleted)."
   - "tools/setup-environment.sh is referenced by AGENTS.md and tools/install-android-emulator.sh but is not in the repo — commit it or drop the references."
   - "Verify the 1.2.0+15 internal build on a physical device (upload through the internal testing opt-in link, not the CI artifact)."
   - "Fix the sp-20260712 pending-consolidation entry's section-anchor in docs/specs/archive/ (googledriveprovider slug), then run /finalize-plan — the drain is oldest-first stop-on-fail and currently blocks the clean sp-20261109 timeline entry (6 deltas, exit 0) behind it."

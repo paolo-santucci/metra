@@ -15,35 +15,38 @@
 # You should have received a copy of the GNU General Public License
 # along with Métra. If not, see <https://www.gnu.org/licenses/>.
 
+
 # container/Containerfile — the Métra development image.
 #
 # Published by .github/workflows/container.yml as
 #   ghcr.io/paolo-santucci/metra
-# and documented in CONTAINER.md.
+# and documented in CONTAINER.md. Rules: container/common/RULES.md.
 #
 # Everything that may be redistributed is installed here:
+#   - the common developer tools (vim, gh, git, git-filter-repo, ripgrep,
+#     just, shellcheck, jq, python3, ...) from container/common/install
 #   - Flutter + Dart (pinned and checksum-verified, same pin as every CI
 #     workflow), with the Android engine artifacts precached
 #   - JDK 17, the one android/app/build.gradle.kts targets
 #   - native sqlite and SQLCipher libraries: the Drift tests dlopen()
 #     libsqlite3.so, so no LD_LIBRARY_PATH workaround is needed here
 #   - lcov (the CI coverage gate), lefthook (the pre-commit formatter),
-#     python3 with Pillow (tools/compose-help-screenshot.py)
-#   - the Android emulator's runtime libraries, Mesa (GPU rendering through
-#     /dev/dri), scrcpy (mirrors a headless emulator into a Wayland window)
-#     and Xwayland
+#     Pillow (tools/compose-help-screenshot.py)
 #   - seeds the bootstrap copies into the user's home: the pub cache for
 #     pubspec.lock and the Gradle distribution android/gradlew pins
-#   - git, git-filter-repo, gh, vim, ripgrep, shellcheck, jq
 #   - a non-root user `dev` (uid/gid 1000), without sudo
 #
-# NOT here: the Android SDK. Its licence forbids redistribution and each user
-# must accept it, so metra-bootstrap installs it into ~/Android/Sdk, in the
-# user's home. The bootstrap also sets up the other per-user state: git
-# identity, GitHub login, Flutter settings, caches and the OAuth keys file.
+# NOT here, installed by metra-bootstrap instead: the Android SDK (its
+# licence forbids redistribution, each user accepts it) and the per-user
+# state (git identity, GitHub login, Flutter settings, caches, the OAuth keys
+# file).
 #
-# Build context is the REPOSITORY ROOT (pubspec.* and the Gradle wrapper are
-# copied in; .dockerignore lets nothing else through):
+# The Android emulator does not run in this image: it runs, with the GPU, in
+# the android-dev-support distrobox (CONTAINER.md, "Android emulator").
+#
+# Build context is the REPOSITORY ROOT, with the container/common submodule
+# checked out; .dockerignore lets only what the image needs through:
+#   git submodule update --init
 #   podman build -f container/Containerfile -t metra .
 #
 # linux/amd64 only: Flutter and the Android SDK have no Linux arm64 builds.
@@ -56,9 +59,6 @@ ARG FLUTTER_VERSION=3.41.9
 ARG FLUTTER_SHA256=cf2631dde02570733921a530f47a96abe896b5e334682d2743c29530ea88bb2e
 ARG LEFTHOOK_VERSION=2.3.2
 ARG LEFTHOOK_SHA256=7ecd1a3aa4f4de21226e0d2ad3f17752872594ae96a48b2d3ada38b1428a0cfe
-ARG USERNAME=dev
-ARG USER_UID=1000
-ARG USER_GID=1000
 
 LABEL org.opencontainers.image.title="metra" \
       org.opencontainers.image.description="Development environment for Métra (Flutter ${FLUTTER_VERSION}, JDK 17)" \
@@ -71,78 +71,32 @@ ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Etc/UTC
 
 # ---------------------------------------------------------------------------
-# System packages.
-#   tools:     the required git, git-filter-repo, vim, ripgrep (gh below), plus
-#              what Flutter and the scripts in tools/ use
-#   Flutter:   curl git unzip xz-utils zip file libglu1-mesa
+# System packages: the common set (container/common/install/base-ubuntu.sh)
+# plus
+#   Flutter:   libglu1-mesa
 #   Android:   openjdk-17-jdk-headless
 #   tests:     libsqlite3-dev (the unversioned libsqlite3.so package:sqlite3
 #              opens), sqlite3, libsqlcipher-dev, lcov
 #   docs:      python3-pil (tools/compose-help-screenshot.py)
-#   emulator:  the libraries its binary links against, Mesa for -gpu host,
-#              scrcpy, Xwayland and wayland-info
+# then the user and the directories Flutter and the seeds go into. The
+# Flutter checkout is marked safe for any uid in /etc/gitconfig: the flutter
+# tool runs git in it, and a container started with another uid would
+# otherwise hit "dubious ownership".
 # ---------------------------------------------------------------------------
-RUN apt-get update \
- && apt-get install -y --no-install-recommends \
-        bash-completion \
-        ca-certificates \
-        curl \
-        file \
-        git \
-        git-filter-repo \
-        gnupg \
-        jq \
+COPY container/common/install/ /usr/local/lib/common-container/install/
+RUN /usr/local/lib/common-container/install/base-ubuntu.sh \
         lcov \
-        less \
         libglu1-mesa \
         libsqlcipher-dev \
         libsqlite3-dev \
         openjdk-17-jdk-headless \
-        openssh-client \
-        procps \
-        python3 \
         python3-pil \
-        ripgrep \
-        shellcheck \
         sqlite3 \
-        unzip \
-        vim \
-        xz-utils \
-        zip \
-        libasound2t64 \
-        libdrm2 \
-        libegl-mesa0 \
-        libegl1 \
-        libgbm1 \
-        libgl1 \
-        libgl1-mesa-dri \
-        libnss3 \
-        libpulse0 \
-        libx11-xcb1 \
-        libxcomposite1 \
-        libxcursor1 \
-        libxdamage1 \
-        libxi6 \
-        libxkbfile1 \
-        libxrandr2 \
-        libxtst6 \
-        scrcpy \
-        wayland-utils \
-        xwayland \
- && rm -rf /var/lib/apt/lists/*
-
-# ---------------------------------------------------------------------------
-# GitHub CLI from GitHub's own apt repository (Ubuntu's package lags behind).
-# ---------------------------------------------------------------------------
-RUN install -d -m 0755 /etc/apt/keyrings \
- && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-        -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
- && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
- && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
-        > /etc/apt/sources.list.d/github-cli.list \
- && apt-get update \
- && apt-get install -y --no-install-recommends gh \
- && rm -rf /var/lib/apt/lists/*
+ && /usr/local/lib/common-container/install/user.sh \
+        --dir /opt/flutter --dir /opt/pub-cache-seed --dir /opt/gradle-seed \
+        --safe-dir /opt/flutter \
+ && ln -s "$(dirname "$(dirname "$(readlink -f /usr/lib/jvm/java-17-openjdk-*/bin/javac)")")" \
+        /usr/lib/jvm/java-17
 
 # ---------------------------------------------------------------------------
 # lefthook (pre-commit formatter, see lefthook.yml): the static linux-x64
@@ -156,26 +110,6 @@ RUN curl -fsSL -o /tmp/lefthook.tgz \
  && rm -rf /tmp/lefthook.tgz /tmp/package \
  && lefthook version
 
-# ---------------------------------------------------------------------------
-# Non-root user. ubuntu:24.04 ships a user `ubuntu` on uid 1000; it is removed
-# so `dev` can take uid/gid 1000 (what `podman --userns=keep-id` and
-# airtight-box expect). No sudo: root work goes through `podman exec --user
-# root` or `airtight-box --root-run`, never through the development user.
-# The SDK and seed directories are created for `dev`, so the large layers
-# below are written by `dev` directly instead of being chowned.
-# /etc/gitconfig marks the Flutter checkout safe for any uid: the flutter
-# tool runs git in it, and a container started with another uid would
-# otherwise hit "dubious ownership".
-# ---------------------------------------------------------------------------
-RUN if id -u ubuntu >/dev/null 2>&1; then userdel --remove ubuntu; fi \
- && groupadd --gid "${USER_GID}" "${USERNAME}" \
- && useradd --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}" \
- && install -d -o "${USER_UID}" -g "${USER_GID}" -m 0755 \
-        /opt/flutter /opt/pub-cache-seed /opt/gradle-seed /workspace \
- && git config --system --add safe.directory /opt/flutter \
- && ln -s "$(dirname "$(dirname "$(readlink -f /usr/lib/jvm/java-17-openjdk-*/bin/javac)")")" \
-        /usr/lib/jvm/java-17
-
 # ANDROID_HOME depends on the home directory, which differs between Podman
 # (/home/dev) and airtight-box (/home/NAME): profile.sh sets it.
 ENV JAVA_HOME=/usr/lib/jvm/java-17 \
@@ -185,17 +119,11 @@ ENV JAVA_HOME=/usr/lib/jvm/java-17 \
     DART_SUPPRESS_ANALYTICS=true
 ENV PATH=/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}
 
-# ---------------------------------------------------------------------------
-# The same environment for shells that do not inherit the ENV above (su -,
-# SSH, terminal integrations): login shells read /etc/profile.d,
-# interactive non-login bash shells read /etc/bash.bashrc.
-# ---------------------------------------------------------------------------
-COPY container/profile.sh /etc/profile.d/10-metra.sh
-RUN chmod 0644 /etc/profile.d/10-metra.sh \
- && printf '\n# Métra development defaults (see /etc/profile.d/10-metra.sh)\n. /etc/profile.d/10-metra.sh\n' \
-        >> /etc/bash.bashrc
+COPY container/profile.sh /tmp/profile.sh
+RUN /usr/local/lib/common-container/install/profile.sh metra /tmp/profile.sh \
+ && rm /tmp/profile.sh
 
-USER ${USERNAME}
+USER dev
 
 # ---------------------------------------------------------------------------
 # Flutter SDK, pinned and checksum-verified, then the Android engine
@@ -204,17 +132,11 @@ USER ${USERNAME}
 # bootstrap repeats these settings in each user's home, where Flutter keeps
 # them.
 # ---------------------------------------------------------------------------
-RUN curl -fsSL -o /tmp/flutter.tar.xz \
-        "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
- && echo "${FLUTTER_SHA256}  /tmp/flutter.tar.xz" | sha256sum -c - \
- && tar -xJf /tmp/flutter.tar.xz -C /opt/flutter --strip-components=1 \
- && rm /tmp/flutter.tar.xz \
- && flutter config --no-analytics --no-cli-animations \
- && dart --disable-analytics \
- && flutter config --no-enable-web --no-enable-linux-desktop \
-        --no-enable-macos-desktop --no-enable-windows-desktop \
- && flutter precache --android --no-ios --no-web --no-linux --no-macos --no-windows --no-fuchsia \
- && flutter --version
+COPY --chown=1000:1000 container/common/stacks/flutter/install.sh /tmp/flutter-install.sh
+RUN FLUTTER_CONFIG_FLAGS="--no-enable-web --no-enable-linux-desktop --no-enable-macos-desktop --no-enable-windows-desktop" \
+    FLUTTER_PRECACHE_FLAGS="--android --no-ios --no-web --no-linux --no-macos --no-windows --no-fuchsia" \
+    /tmp/flutter-install.sh --archive "${FLUTTER_VERSION}" "${FLUTTER_SHA256}" \
+ && rm /tmp/flutter-install.sh
 
 # ---------------------------------------------------------------------------
 # Seeds. metra-bootstrap copies them into the user's home (~/.pub-cache,
@@ -227,28 +149,31 @@ RUN curl -fsSL -o /tmp/flutter.tar.xz \
 #           wrapper Flutter ships (android/gradlew is generated, not
 #           committed).
 # ---------------------------------------------------------------------------
-COPY --chown=${USER_UID}:${USER_GID} pubspec.yaml pubspec.lock /tmp/pubwarm/
+COPY --chown=1000:1000 pubspec.yaml pubspec.lock /tmp/pubwarm/
 RUN cd /tmp/pubwarm \
  && sed -i '/^  generate: true/d' pubspec.yaml \
  && PUB_CACHE=/opt/pub-cache-seed flutter pub get --enforce-lockfile \
  && cd / \
  && rm -rf /tmp/pubwarm
 
-COPY --chown=${USER_UID}:${USER_GID} android/gradle/wrapper/gradle-wrapper.properties \
+COPY --chown=1000:1000 container/common/stacks/gradle/seed.sh /tmp/gradle-seed.sh
+COPY --chown=1000:1000 android/gradle/wrapper/gradle-wrapper.properties \
      /tmp/gradle-warmup/gradle/wrapper/gradle-wrapper.properties
-RUN cd /tmp/gradle-warmup \
- && cp /opt/flutter/bin/cache/artifacts/gradle_wrapper/gradlew ./gradlew \
- && cp /opt/flutter/bin/cache/artifacts/gradle_wrapper/gradle/wrapper/gradle-wrapper.jar gradle/wrapper/ \
- && chmod +x gradlew \
- && touch settings.gradle.kts \
- && GRADLE_USER_HOME=/opt/gradle-seed ./gradlew --no-daemon --version \
- && cd / \
- && rm -rf /tmp/gradle-warmup \
- && find /opt/gradle-seed -mindepth 1 -maxdepth 1 ! -name wrapper -exec rm -rf {} +
+RUN cp /opt/flutter/bin/cache/artifacts/gradle_wrapper/gradlew /tmp/gradle-warmup/gradlew \
+ && cp /opt/flutter/bin/cache/artifacts/gradle_wrapper/gradle/wrapper/gradle-wrapper.jar \
+        /tmp/gradle-warmup/gradle/wrapper/ \
+ && chmod +x /tmp/gradle-warmup/gradlew \
+ && /tmp/gradle-seed.sh /tmp/gradle-warmup \
+ && rm -rf /tmp/gradle-warmup /tmp/gradle-seed.sh
 
-# Helper scripts last: editing them does not rebuild the layers above.
+# ---------------------------------------------------------------------------
+# The common library and the project's scripts, last: editing them never
+# rebuilds the layers above.
 #   metra-bootstrap    per-user, per-checkout set-up
 #   metra-smoke-test   environment health checks
+# ---------------------------------------------------------------------------
+COPY container/common/lib/ /usr/local/lib/common-container/lib/
+COPY container/common/stacks/ /usr/local/lib/common-container/stacks/
 COPY container/bootstrap.sh  /usr/local/bin/metra-bootstrap
 COPY container/smoke-test.sh /usr/local/bin/metra-smoke-test
 

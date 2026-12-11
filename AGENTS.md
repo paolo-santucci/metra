@@ -58,7 +58,7 @@ Métra — privacy-first, local-first menstrual cycle tracker. Flutter app (Andr
 - Development happens inside a Linux distrobox — **no Mac, no iOS simulator**. iOS builds run only on the GitHub Actions macOS runner; iOS verification is TestFlight on a physical device. Do not write code whose verification depends on a local iOS simulator.
 - Drift/SQLCipher tests need a native `libsqlite3.so` the distrobox lacks. Workaround before running tests locally:
   `mkdir -p /tmp/sqlitelib && ln -sf /usr/lib/x86_64-linux-gnu/libsqlite3.so.0 /tmp/sqlitelib/libsqlite3.so` then `LD_LIBRARY_PATH=/tmp/sqlitelib flutter test`
-- Development container (`container/`, image `ghcr.io/paolo-santucci/metra` built by `container.yml`, guide `CONTAINER.md`): Flutter, JDK 17, native sqlite libs (no `LD_LIBRARY_PATH` workaround needed), lcov, lefthook, user `dev` without sudo. The Android SDK is not in the image — `metra-bootstrap` installs it into `~/Android/Sdk` after the licences are accepted, and also sets up git/gh, caches, pub get, codegen and lefthook; `metra-smoke-test [--project|--full] [--emulator]` checks the environment. When bumping Flutter, also bump `FLUTTER_VERSION`/`FLUTTER_SHA256` in `container/Containerfile` (`test/ci/container_test.dart` enforces it). OAuth keys for local builds: `container/dart-defines.json` (git-ignored).
+- Development container (`container/`, image `ghcr.io/paolo-santucci/metra` built by `container.yml`, guide `CONTAINER.md`, common parts in the `container/common` submodule): Flutter, JDK 17, native sqlite libs (no `LD_LIBRARY_PATH` workaround needed), lcov, lefthook, `just`, user `dev` without sudo. The Android SDK is not in the image — `metra-bootstrap` installs it into `~/Android/Sdk` after the licences are accepted, and also sets up git/gh, caches, pub get, codegen and lefthook; `metra-smoke-test [--project|--full]` checks the environment. The emulator runs in the `android-dev-support` distrobox, not in the image. When bumping Flutter, also bump `FLUTTER_VERSION`/`FLUTTER_SHA256` in `container/Containerfile` (`test/ci/container_test.dart` enforces it). OAuth keys for local builds: `container/dart-defines.json` (git-ignored). Container rules: see *Development container* below.
 - Fresh machine bootstrap: `bash tools/setup-environment.sh` (Ubuntu 24.04/26.04 incl. Distrobox; installs Flutter 3.41.9, JDK 17, Android SDKs, native sqlite/SQLCipher libs; `--dry-run` available).
 - Pre-commit: lefthook (`sudo dnf install lefthook && lefthook install` once per clone) formats staged `.dart` files in place.
 - Backup-related builds need OAuth credentials via `--dart-define=DROPBOX_APP_KEY=... --dart-define=GOOGLE_OAUTH_CLIENT_ID=...` (CI injects them from secrets).
@@ -92,6 +92,41 @@ Two independent version sources — updating `pubspec.yaml` alone does NOT bump 
 Tags `v*` trigger the TestFlight upload workflow; `android.yml` builds debug + release APK and signed AAB on every push to `main` (release falls back to debug signing when the keystore secret is absent, e.g. on forks).
 
 Publishing to Play is a separate, human-triggered step: `android-play.yml` (`workflow_dispatch`, `track` = `internal` | `alpha` | `beta` | `production`, default `internal`) rebuilds the AAB, verifies it with `jarsigner`, and uploads it through the Play Developer API. CI never bumps `versionCode`; bump it in `android/app/build.gradle.kts` in its own commit first. Setup: `docs/guides/play-store-publishing.md`.
+
+## Development container
+
+
+The development environment is the image `ghcr.io/paolo-santucci/metra`
+(`container/`, guide `CONTAINER.md`), built by the rules in
+`container/common/RULES.md`. When you work inside it:
+
+- Run `metra-bootstrap` once per container (idempotent; it never needs
+  root) and `metra-smoke-test` when the environment seems broken. Use
+  `--project` to include the checkout, `--full` for what CI runs.
+- There is **no sudo**. Never try to obtain root, add packages at run time or
+  disable SELinux; if a package or tool is missing, change
+  `container/Containerfile` and say so.
+- Never accept a licence on the user's behalf (`--accept-…` flags): ask.
+- Never store tokens, keys or personal data in the repository, the image or
+  logs.
+
+When you change the container:
+
+- Follow `container/common/RULES.md`: names, layout, required packages,
+  what goes in the image and what in the bootstrap.
+- **Never edit `container/common/`**: it is a submodule. Common changes go to
+  `paolo-santucci/common-container`, then the submodule is updated.
+- Keep `CONTAINER.md` in sync in the same commit (sections and tables listed
+  in `RULES.md`, section 12) and `README.md`'s container section.
+- Before committing: `shellcheck container/*.sh`, `bash -n` on every
+  changed script, and parse `.github/workflows/container.yml` as YAML.
+- The `Container image` workflow is the proof: an image change is done when
+  it is green on the pull request. Report the run; do not claim checks you
+  did not run.
+
+Android apps are run on the emulator of the `android-dev-support` distrobox,
+not in this container: build the APK here, install it from the box with
+`adb install`. Never run this repository's scripts or builds in the box.
 
 ## Docs map
 

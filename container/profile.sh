@@ -47,7 +47,7 @@ case ":${PATH}:" in
 esac
 case ":${PATH}:" in
     *":${ANDROID_HOME}/platform-tools:"*) ;;
-    *) PATH="${HOME}/.pub-cache/bin:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:${PATH}" ;;
+    *) PATH="${HOME}/.pub-cache/bin:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}" ;;
 esac
 export PATH
 
