@@ -61,6 +61,8 @@ DEFAULT_NDK=28.2.13676358
 . "$CC_ROOT/stacks/flutter/bootstrap.sh"
 # shellcheck source=stacks/android-sdk/bootstrap.sh
 . "$CC_ROOT/stacks/android-sdk/bootstrap.sh"
+# shellcheck source=stacks/android-emulator/bootstrap.sh
+. "$CC_ROOT/stacks/android-emulator/bootstrap.sh"
 # shellcheck source=stacks/gradle/bootstrap.sh
 . "$CC_ROOT/stacks/gradle/bootstrap.sh"
 
@@ -81,6 +83,13 @@ CC_ANDROID_PACKAGES=(
     "build-tools;$ANDROID_BUILD_TOOLS"
     "ndk;$(flutter_default ndkVersion "$DEFAULT_NDK")"
 )
+
+# The headless emulator agents use (with /dev/kvm): the system image, device
+# profile and AVD name tools/install-android-emulator.sh defaults to, which
+# the help screenshots are taken on. Keep in step with container/smoke-test.sh.
+CC_ANDROID_EMULATOR_API=36
+CC_ANDROID_EMULATOR_DEVICE=pixel_6
+CC_ANDROID_EMULATOR_AVD=metra-api36
 
 metra_android_sdk_step() {
     cc_android_sdk_step || return 0
@@ -137,6 +146,7 @@ cc_project_steps() {
         --no-enable-macos-desktop --no-enable-windows-desktop \
         --jdk-dir="${JAVA_HOME:-/usr/lib/jvm/java-17}"
     metra_android_sdk_step
+    cc_android_emulator_step
     cc_pub_seed_step
     cc_gradle_seed_step
     metra_checkout_step

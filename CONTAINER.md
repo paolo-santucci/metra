@@ -10,10 +10,12 @@ which also lives in your home or your checkout, not in the image.
 
 The image is published as **`ghcr.io/paolo-santucci/metra`**, built from
 [`container/Containerfile`](container/Containerfile) following the
-[common container rules](container/common/RULES.md). The Android emulator runs
-outside it, in the `android-dev-support` distrobox
-([Physical device and emulator](#physical-device-and-emulator)). iOS builds
-still need macOS and Xcode: they run on the macOS runner (`ios.yml`).
+[common container rules](container/common/RULES.md). There are two Android
+emulators ([Physical device and emulator](#physical-device-and-emulator)):
+agents run a headless one inside the container, created with `/dev/kvm`; you
+run the windowed one, with the GPU, in the `android-dev-support` distrobox.
+iOS builds still need macOS and Xcode: they run on the macOS runner
+(`ios.yml`).
 
 - [What is in the image](#what-is-in-the-image)
 - [Get the image](#get-the-image)
@@ -29,6 +31,7 @@ still need macOS and Xcode: they run on the macOS runner (`ios.yml`).
 - [Upgrading Flutter](#upgrading-flutter)
 - [What the image does not contain](#what-the-image-does-not-contain)
 - [Troubleshooting](#troubleshooting)
+- [Changes: headless emulator for agents](#changes-headless-emulator-for-agents)
 - [Changes: common container parts](#changes-common-container-parts)
 - [Changes from the old dev container](#changes-from-the-old-dev-container)
 
@@ -42,6 +45,7 @@ still need macOS and Xcode: they run on the macOS runner (`ios.yml`).
 | Test libraries | `libsqlite3-dev` (the unversioned `libsqlite3.so` the Drift tests open, so no `LD_LIBRARY_PATH` workaround), `sqlite3`, `libsqlcipher-dev`, `lcov` (the coverage gate) |
 | Tools | `git`, `git-filter-repo`, `gh` (from GitHub's apt repository), `vim`, `ripgrep` (`rg`), `just`, `lefthook` (the pre-commit formatter, checksum-verified), `shellcheck`, `jq`, `python3` with Pillow (`tools/compose-help-screenshot.py`), `curl`, `zip`/`unzip`, `openssh-client`, `bash-completion` |
 | Android SDK | **Not in the image.** `metra-bootstrap` installs it into `~/Android/Sdk` once you accept the licences |
+| Headless emulator | The libraries it loads and the `android-headless` command. The emulator and its system image are SDK packages: `metra-bootstrap` installs them when the container has `/dev/kvm` |
 | Seeds | The pub cache for `pubspec.lock` (`/opt/pub-cache-seed`) and the Gradle distribution `android/gradle/wrapper` pins (`/opt/gradle-seed`). The bootstrap copies them into `~/.pub-cache` and `~/.gradle` |
 | User | `dev`, uid/gid 1000, **no sudo** |
 | Helpers | `metra-bootstrap`, `metra-smoke-test` |
@@ -76,10 +80,10 @@ agents work on Métra.
 
 ```bash
 airtight-box metra --image ghcr.io/paolo-santucci/metra:latest \
-    --home-mode shared --gui none --pids 4096 --memory 12g
+    --home-mode shared --gui none --kvm --pids 4096 --memory 16g
 
 airtight-box --enter metra
-metra-bootstrap --clone          # clone into ~/metra, install the SDK, set up
+metra-bootstrap --clone          # clone into ~/metra, install the SDK and the emulator
 cd ~/metra
 make test
 ```
@@ -89,12 +93,15 @@ make test
   your own files, and the `android-dev-support` box can install the APKs you
   build. The image's `dev` account is renamed after the box (`metra`), like
   its home.
-- **No GUI, GPU or KVM needed:** the emulator runs in the
-  [android-dev-support](#physical-device-and-emulator) distrobox. `--kvm` is
-  only for running a headless emulator inside the box (instrumented tests by
-  an agent).
-- **Resources:** Gradle and the Dart analyzer need more than the airtight-box
-  defaults; `--pids` also counts threads.
+- **KVM, no GUI or GPU:** `--kvm` lets agents run the
+  [headless emulator](#physical-device-and-emulator) inside the box. It runs
+  the box in the `podman_isolated.process` SELinux domain (install its policy
+  once, see airtight-box's README) and adds kernel surface: leave it out if
+  agents never need to run the app; the bootstrap then skips the emulator.
+  The windowed emulator runs in the android-dev-support distrobox.
+- **Resources:** Gradle, the Dart analyzer and the emulator need more than
+  the airtight-box defaults; `--pids` also counts threads. Without `--kvm`,
+  `--memory 12g` is enough.
 - **Root:** there is no sudo. Run administrative commands from the host with
   `airtight-box --root-run metra COMMAND` (create the box with `--packages`
   if you need `apt-get`).
@@ -127,6 +134,9 @@ What each option does:
 | `-v "$PWD":/workspace:Z` | The checkout. `:Z` gives it a private SELinux label for this container, so SELinux stays on (do not use `--security-opt label=disable`). Use `:Z` only on your own project directories, never on your home |
 | `-v metra-home:/home/dev` | A named volume for the home: the Android SDK, the pub and Gradle caches, git configuration, GitHub login and Flutter settings survive a new container |
 | `--memory`, `--pids-limit` | Gradle and the analyzer need room; the pids limit counts threads |
+
+Add `--device /dev/kvm` (and `--memory 16g`) for the
+[headless emulator](#physical-device-and-emulator).
 
 For a one-off shell instead of a long-running container:
 
@@ -184,6 +194,7 @@ for example after a Flutter upgrade that raises the platform or the NDK.
 | safe.directory | Marks the checkout safe only if git refuses it (owned by another uid) |
 | Flutter settings | Analytics off, Android-only targets, `--jdk-dir`: Flutter keeps these in your home, so they are set per user |
 | Android SDK | Downloads the command-line tools into `~/Android/Sdk`, shows you the licences (`sdkmanager --licenses`), then installs `platform-tools`, `platforms;android-36` and `ndk;28.2.13676358` (read from the Flutter SDK, so they follow the Flutter pin) and `build-tools;35.0.0` (the default of AGP 8.11). Without a terminal it needs `--accept-android-licenses` |
+| Headless emulator | Only with a usable `/dev/kvm`: installs the emulator and `system-images;android-36;google_apis;x86_64` into the same SDK (same licence), then creates the AVD `metra-api36` on the `pixel_6` profile, the one `tools/install-android-emulator.sh` creates and the help screenshots use. Without `/dev/kvm` it downloads nothing and leaves a TODO |
 | Caches | Copies the image's pub cache and Gradle distribution into `~/.pub-cache` and `~/.gradle` |
 | Project | `flutter pub get --enforce-lockfile`, `build_runner` code generation, `lefthook install`, and `container/dart-defines.json` from the example (git-ignored) |
 | Smoke test | Runs `metra-smoke-test` at the level you choose |
@@ -203,6 +214,9 @@ metra-bootstrap [options]
                        (only once you have read and agree to them:
                        https://developer.android.com/studio/terms)
   --skip-android-sdk   do not install or update the Android SDK
+  --skip-android-emulator
+                       do not install the headless Android emulator, its
+                       system image or its virtual device
 ```
 
 Environment overrides: `ANDROID_HOME`, `ANDROID_CMDLINE_TOOLS_VERSION`
@@ -219,7 +233,7 @@ and reports all problems at once; warnings do not fail the run.
 
 | Level | Checks |
 | --- | --- |
-| *(default)* image | Non-root user, writable home, image environment, UTF-8 locale. `git`, `gh`, `git-filter-repo`, `vim`, `rg`, `just`, `curl`, `zip`/`unzip`, `jq`, `shellcheck`, `python3`, `sqlite3`, `lcov`, `lefthook`, `flutter`, `dart`, each one found and the main ones exercised (commit, history rewrite, search, headless edit, a recipe, lint). JDK 17 compiles and runs a class. Flutter is the version the image was built for, Dart runs a program, the Android engine artifacts are precached, analytics are suppressed. `libsqlite3.so` and `libsqlcipher.so` load by name, `sqlite3` runs a query, Pillow imports. The Android SDK in `~/Android/Sdk`, if installed (a warning if not): licence, packages, `adb`, `aapt2`. The pub and Gradle seeds, and their copies in your home. Host: display, GPU render node, session bus (warnings only) |
+| *(default)* image | Non-root user, writable home, image environment, UTF-8 locale. `git`, `gh`, `git-filter-repo`, `vim`, `rg`, `just`, `curl`, `zip`/`unzip`, `jq`, `shellcheck`, `python3`, `sqlite3`, `lcov`, `lefthook`, `flutter`, `dart`, each one found and the main ones exercised (commit, history rewrite, search, headless edit, a recipe, lint). JDK 17 compiles and runs a class. Flutter is the version the image was built for, Dart runs a program, the Android engine artifacts are precached, analytics are suppressed. `libsqlite3.so` and `libsqlcipher.so` load by name, `sqlite3` runs a query, Pillow imports. The Android SDK in `~/Android/Sdk`, if installed (a warning if not): licence, packages, `adb`, `aapt2`. With `/dev/kvm`: `android-headless`, the emulator (`-version`, `-accel-check`, its libraries), the system image and the AVD (warnings while missing). The pub and Gradle seeds, and their copies in your home. Host: display, GPU render node, session bus (warnings only) |
 | `--project` | Also: the Android SDK is required; the checkout is readable by git and writable; its Flutter pin (`quality.yml`) matches the image; `container/dart-defines.json` is git-ignored; the lefthook hook is installed; `flutter pub get` resolves the lockfile; `flutter test test/ci` (the CI and container guards) passes; `flutter build apk --debug` produces the APK |
 | `--full` | Also what `quality.yml` runs: `build_runner build`, `dart format` (no changes), `flutter analyze`, `tools/check_license_headers.sh`, the whole `flutter test` suite |
 
@@ -227,7 +241,12 @@ and reports all problems at once; warnings do not fail the run.
 metra-smoke-test                       # the image, in seconds, offline
 metra-smoke-test --project             # plus the guard tests and a debug APK
 metra-smoke-test --full                # plus what quality.yml runs
+metra-smoke-test --emulator            # plus a boot of the headless emulator
 ```
+
+`--emulator` can be added to any level: it boots the headless emulator, takes
+a screenshot, checks that it is a real PNG and stops the emulator. It takes a
+few minutes and fails without `/dev/kvm`.
 
 ## Daily work
 
@@ -276,10 +295,36 @@ flutter run --dart-define-from-file=container/dart-defines.json
 Phone and host must be on the same network. USB devices do not carry over
 well into a rootless user namespace: prefer wireless debugging.
 
-**The emulator** does not run in this container: a rootless, SELinux-confined
-container has no X server and no DRM primary node, so its renderer cannot use
-the GPU there. It runs in the **android-dev-support** distrobox, shared by
-every project, with its own window, the side panel and hardware rendering
+**Two emulators**, for two jobs:
+
+| | Headless, in this container | Windowed, in `android-dev-support` |
+| --- | --- | --- |
+| For | Agents and scripts: run the app, screenshots, integration tests | You, by hand |
+| Needs | `/dev/kvm` (airtight-box `--kvm`) | The distrobox |
+| Rendering | Software: slower, fine for screenshots and tests | The GPU, with its own window |
+| Project code | Runs here: the container is the sandbox | Never |
+
+**The headless emulator** is installed by the bootstrap when the container
+has `/dev/kvm`: API 36, the AVD `metra-api36` on `pixel_6`
+([guide](https://github.com/paolo-santucci/common-container/blob/main/docs/android-headless-emulator.md)).
+`android-headless` drives it:
+
+```bash
+android-headless start                   # cold boot, waits for Android; prints emulator-5554
+flutter run -d emulator-5554 --dart-define-from-file=container/dart-defines.json
+android-headless screenshot /tmp/screen.png
+android-headless stop
+```
+
+`android-headless status` tells whether it is booted; the emulator keeps
+running after the terminal that started it closes, until `stop` or the box
+stops. Its log is `~/.local/state/android-headless/emulator.log`.
+
+**The windowed emulator** does not run in this container: a rootless,
+SELinux-confined container has no X server and no DRM primary node, so its
+renderer cannot use the GPU there. It runs in the **android-dev-support**
+distrobox, shared by every project, with its own window, the side panel and
+hardware rendering
 ([guide](https://github.com/paolo-santucci/common-container/blob/main/docs/android-dev-support.md)).
 Build here, install from the box:
 
@@ -298,7 +343,8 @@ adb shell monkey -p com.paolosantucci.metraapp 1
   (on Silverblue `/run/host/var/home/<you>`), and with airtight-box
   `--home-mode shared` the container's home is `~/airtight-home/metra`.
 - **Screenshots** (the help pages): `adb exec-out screencap -p > screen.png`
-  in the box.
+  in the box, or `android-headless screenshot` in this container (same AVD
+  profile, software rendering).
 - **Other system images and AVDs:** `android-dev-support-bootstrap --api N`,
   or Android Studio's Device Manager, in the box.
 - Never run this repository's scripts (`flutter`, `tools/*.sh`, Gradle) in
@@ -338,11 +384,13 @@ the files in `container/` and the common parts are sent to the build
 | Manual run (**Actions → Container image → Run workflow**) | yes | when run on `main` |
 
 Every run lints the scripts in `container/` with shellcheck (following the
-common frameworks), executes the
-image smoke test, then the bootstrap and the `--project` smoke test against the
-checkout. The bootstrap installs the Android SDK inside the throwaway test
+common frameworks), executes the image smoke test, then the bootstrap and the
+`--project` smoke test against the checkout, with `/dev/kvm`. The bootstrap
+installs the Android SDK and the headless emulator inside the throwaway test
 container, accepting the licences for that run as the Android workflows do;
-nothing of it reaches the published image. A manual run can also tick
+nothing of it reaches the published image. Then `metra-smoke-test --emulator`
+boots the emulator and takes a screenshot, kept as an artifact: the weekly run
+catches a broken emulator or system image release. A manual run can also tick
 *full_check* (what `quality.yml` runs). Nothing is published unless every
 step passes. Dependabot (`.github/dependabot.yml`) opens a pull request when
 `container/common` changes; the same workflow tests it.
@@ -350,8 +398,9 @@ step passes. Dependabot (`.github/dependabot.yml`) opens a pull request when
 `test/ci/container_test.dart`, part of `flutter test`, guards the setup: the
 image's Flutter pin matches `quality.yml`, the image is built on the common
 parts (which install and exercise the required tools),
-the Android SDK and sudo stay out of the image, pull requests never publish,
-and `container/dart-defines.json` is git-ignored.
+the Android SDK and sudo stay out of the image, the headless emulator is
+wired in and booted by CI with KVM, pull requests never publish, and
+`container/dart-defines.json` is git-ignored.
 
 ## Upgrading Flutter
 
@@ -370,7 +419,11 @@ and `container/dart-defines.json` is git-ignored.
 
 - **The Android SDK:** its licence forbids redistribution; `metra-bootstrap`
   installs it into your home.
-- **The emulator:** it runs in the android-dev-support distrobox.
+- **The emulator and its system image:** same licence as the SDK;
+  `metra-bootstrap` installs them into your home when the container has
+  `/dev/kvm`. The image only carries the libraries they load and
+  `android-headless`. The windowed emulator runs in the android-dev-support
+  distrobox.
 - **The iOS toolchain:** it needs macOS and Xcode; iOS builds run on the macOS
   runner and are verified on TestFlight.
 - **Secrets:** the release keystore, the Play service account and the real
@@ -397,8 +450,20 @@ and `container/dart-defines.json` is git-ignored.
 | The first `flutter pub get` downloads everything | Run `metra-bootstrap`, which copies the seeded pub cache into `~/.pub-cache` |
 | `podman build` fails on `container/common/...` | The submodule is not checked out: `git submodule update --init` |
 | `adb install` in the box cannot find the APK | Create the container with `--home-mode shared`, and check the path under `/run/host` |
+| `no /dev/kvm in this container` (TODO in the bootstrap), `no usable /dev/kvm` from `android-headless` | Recreate the box with `--kvm` (same name and image; the home is kept), then run `metra-bootstrap` |
+| `the emulator exited before Android booted` | Read the log lines it prints (full log in `~/.local/state/android-headless/emulator.log`); too little `--memory` or `--pids` also kills it |
+| `Running multiple emulators with the same AVD` | `tools/install-android-emulator.sh --boot` and `android-headless` both started one on `metra-api36`: stop one of them |
 | `this shell lacked JAVA_HOME ...` | You entered without the image environment; open a login shell (`bash -l`) |
 | Start over with a clean SDK and caches | Podman: `podman rm -f metra && podman volume rm metra-home`; airtight-box: remove the box and its home |
+
+## Changes: headless emulator for agents
+
+Agents can run the app again inside the container, without a window: with
+`/dev/kvm` the bootstrap installs the emulator, the API 36 system image and
+the AVD `metra-api36`, `android-headless` starts it and takes screenshots, and
+`metra-smoke-test --emulator` is back as a boot test (CI runs it, weekly too).
+The airtight-box command adds `--kvm` and `--memory 16g`. The windowed
+emulator stays in the android-dev-support distrobox.
 
 ## Changes: common container parts
 
@@ -409,11 +474,10 @@ included as the `container/common` submodule: the common packages (now with
 frameworks and the Flutter, Android SDK and Gradle stacks are shared by every
 project.
 
-- **The emulator moved out of the image**, with its libraries, Mesa,
-  `scrcpy`, Xwayland and `wayland-info`: it runs in the android-dev-support
-  distrobox. `metra-bootstrap --with-emulator`, `metra-smoke-test --emulator`
-  and the workflow's *emulator_check* are gone; an SDK installed earlier keeps
-  its emulator packages, which nothing in this image uses any more.
+- **The windowed emulator moved out of the image**, with Mesa, `scrcpy`,
+  Xwayland and `wayland-info`: it runs in the android-dev-support distrobox.
+  `metra-bootstrap --with-emulator` and the workflow's *emulator_check* are
+  gone (the headless emulator above replaces them).
   `tools/install-android-emulator.sh` still works where the SDK and the
   emulator run together.
 - `--skip-project-setup` now skips all of Métra's steps, the Android SDK

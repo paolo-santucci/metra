@@ -1,5 +1,5 @@
 schema-version: 2
-last-updated: "2026-12-11T07:40:00+01:00"
+last-updated: "2026-12-11T18:50:00+01:00"
 active-plan: null
 last-plan: "docs/plans/archive/sp-20261109-timeline-filter-symptoms-note-search-plan.md"
 
@@ -77,6 +77,8 @@ pending-consolidation:
     has-spec-impact: true
 
 recently-completed:
+  - date: 2026-12-11
+    summary: "chore(container) — PR #40 merged: container/ (Containerfile, metra-bootstrap, metra-smoke-test, profile.sh) built on paolo-santucci/common-container (container/common submodule, Dependabot gitsubmodule), image ghcr.io/paolo-santucci/metra, windowed emulator moved to the android-dev-support distrobox; Container image workflow green on main."
   - date: 2026-12-10
     summary: "feat(devcontainer) — image now ships vim, gh (official GitHub apt repo), git-filter-repo, ripgrep; git from base image (2.51). Smoke + guard tests check them. gh repo step not buildable from the authoring session (cli.github.com blocked) — first CI run verifies it."
   - date: 2026-12-10
@@ -95,9 +97,9 @@ recently-completed:
     summary: "chore(release) d66d255 — version bumped to 1.2.0+27 for TestFlight."
 
 in-progress:
-  - summary: "chore(container) — VS Code dev container replaced by container/ (Containerfile, metra-bootstrap, metra-smoke-test, profile.sh), CONTAINER.md and container.yml; image ghcr.io/paolo-santucci/metra (user dev, no sudo, Android SDK installed by the bootstrap into ~/Android/Sdk); guard test now test/ci/container_test.dart. Then rebuilt on paolo-santucci/common-container (container/common submodule, Dependabot gitsubmodule; adds just) and the emulator moved out of the image to the android-dev-support distrobox (--with-emulator, --emulator and emulator_check removed). Branch claude/container-restructure, PR #40 open."
-    files: [container/, container/common, .gitmodules, CONTAINER.md, .github/workflows/container.yml, .github/dependabot.yml, test/ci/container_test.dart, .dockerignore, .gitignore, README.md, AGENTS.md]
-    next: "Wait for the Container image and Quality workflows on PR #40 (image smoke, bootstrap + debug APK build, guard tests, dart format of container_test.dart — not run locally, no Flutter in the authoring session), fix anything red, then merge."
+  - summary: "feat(container) — headless Android emulator for agents inside the container: common-container stacks/android-emulator (submodule on paolo-santucci/common-container#2), image gets the emulator runtime libraries and android-headless, metra-bootstrap installs the emulator + API 36 image + AVD metra-api36 (pixel_6) when /dev/kvm is there, metra-smoke-test --emulator boots it and takes a screenshot; container.yml passes /dev/kvm and runs the boot (weekly too); guard test extended. Branch claude/headless-emulator."
+    files: [container/common, container/Containerfile, container/bootstrap.sh, container/smoke-test.sh, .github/workflows/container.yml, test/ci/container_test.dart, CONTAINER.md, AGENTS.md, README.md, STATUS.yaml]
+    next: "CI green on 60c2244: API 36 boots on the GitHub runner in about 51 s and the screenshot is real (450 KB artifact); common-container#2 green (API 35, 30 s). Submodule bumped to c785dac (waits for the home screen, rejects blank screenshots): wait for that Container image run, then merge common-container#2 first, this PR after."
 
 next-steps:
   - "After the first container.yml run on main: make the GHCR package metra public (the old metra-devcontainer package can then be deleted)."
