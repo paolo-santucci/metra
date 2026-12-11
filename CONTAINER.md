@@ -84,10 +84,11 @@ cd ~/metra
 make test
 ```
 
-- **Home:** `/home/metra` inside the container, `~/airtight-home/metra` on
-  the host. With `--home-mode shared` you can open the checkout from the host
-  as your own files, and the `android-dev-support` box can install the APKs
-  you build. The image's `dev` account becomes `hal9000`.
+- **Home:** `/home/metra` inside the container, `~/airtight-home/metra` on the
+  host. With `--home-mode shared` you can open the checkout from the host as
+  your own files, and the `android-dev-support` box can install the APKs you
+  build. The image's `dev` account is renamed after the box (`metra`), like
+  its home.
 - **No GUI, GPU or KVM needed:** the emulator runs in the
   [android-dev-support](#physical-device-and-emulator) distrobox. `--kvm` is
   only for running a headless emulator inside the box (instrumented tests by
