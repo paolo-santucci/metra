@@ -70,12 +70,16 @@ void main() {
     test('the image uses the common container parts', () {
       // base-ubuntu.sh installs vim, gh, git, git-filter-repo, ripgrep and
       // just; lib/smoke.sh exercises each of them.
+      expect(containerfile, contains('COPY container/common/install/'));
       expect(
         containerfile,
-        contains('container/common/install/base-ubuntu.sh'),
+        contains('/usr/local/lib/common-container/install/base-ubuntu.sh'),
         reason: 'the required developer tools come from the common base',
       );
-      expect(containerfile, contains('container/common/install/user.sh'));
+      expect(
+        containerfile,
+        contains('/usr/local/lib/common-container/install/user.sh'),
+      );
       expect(smokeTest, contains(r'. "$CC_ROOT/lib/smoke.sh"'));
       expect(bootstrap, contains(r'. "$CC_ROOT/lib/bootstrap.sh"'));
       expect(
