@@ -1,5 +1,5 @@
 schema-version: 2
-last-updated: "2026-12-11T18:15:00+01:00"
+last-updated: "2026-12-11T18:50:00+01:00"
 active-plan: null
 last-plan: "docs/plans/archive/sp-20261109-timeline-filter-symptoms-note-search-plan.md"
 
@@ -99,7 +99,7 @@ recently-completed:
 in-progress:
   - summary: "feat(container) — headless Android emulator for agents inside the container: common-container stacks/android-emulator (submodule on paolo-santucci/common-container#2), image gets the emulator runtime libraries and android-headless, metra-bootstrap installs the emulator + API 36 image + AVD metra-api36 (pixel_6) when /dev/kvm is there, metra-smoke-test --emulator boots it and takes a screenshot; container.yml passes /dev/kvm and runs the boot (weekly too); guard test extended. Branch claude/headless-emulator."
     files: [container/common, container/Containerfile, container/bootstrap.sh, container/smoke-test.sh, .github/workflows/container.yml, test/ci/container_test.dart, CONTAINER.md, AGENTS.md, README.md, STATUS.yaml]
-    next: "Wait for common-container#2 CI (boots the stack's default API 35 image with KVM) and this PR's Container image run (API 36 boot on the GitHub runner, nested virtualisation: if it does not boot there, fall back to a lower API). Then merge common-container#2 first, this PR after."
+    next: "CI green on 60c2244: API 36 boots on the GitHub runner in about 51 s and the screenshot is real (450 KB artifact); common-container#2 green (API 35, 30 s). Submodule bumped to c785dac (waits for the home screen, rejects blank screenshots): wait for that Container image run, then merge common-container#2 first, this PR after."
 
 next-steps:
   - "After the first container.yml run on main: make the GHCR package metra public (the old metra-devcontainer package can then be deleted)."
