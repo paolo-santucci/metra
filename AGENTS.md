@@ -103,6 +103,8 @@ The development environment is the image `ghcr.io/paolo-santucci/metra`
 - Run `metra-bootstrap` once per container (idempotent; it never needs
   root) and `metra-smoke-test` when the environment seems broken. Use
   `--project` to include the checkout, `--full` for what CI runs.
+- In a Claude Code cloud session, create the container as `CONTAINER.md` →
+  *Cloud* describes (proxy, certificates, hosts to allow).
 - There is **no sudo**. Never try to obtain root, add packages at run time or
   disable SELinux; if a package or tool is missing, change
   `container/Containerfile` and say so.

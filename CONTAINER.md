@@ -22,6 +22,7 @@ iOS builds still need macOS and Xcode: they run on the macOS runner
 - [Use it with airtight-box](#use-it-with-airtight-box) (recommended for agents)
 - [Use it with Podman](#use-it-with-podman)
 - [Use it with Docker](#use-it-with-docker)
+- [Cloud](#cloud) (Claude Code cloud sessions)
 - [Bootstrap](#bootstrap)
 - [Smoke tests](#smoke-tests)
 - [Daily work](#daily-work)
@@ -178,6 +179,73 @@ The development user is uid 1000: the checkout must be writable by uid 1000
 (or pass `--user "$(id -u):$(id -g)"`; Flutter itself stays usable because
 `/etc/gitconfig` marks `/opt/flutter` safe). On Apple Silicon the amd64
 image runs under emulation, slowly.
+
+## Cloud
+
+In a Claude Code cloud session the agent runs as root in a disposable machine,
+and HTTPS goes through a session proxy that listens on `127.0.0.1` and
+re-signs TLS with its own CA. The container therefore needs the host network,
+the proxy variables and the session's certificates.
+
+**Network access.** The environment must allow two hosts that the default list
+does not include (project settings → cloud environment → *Allowed domains*):
+
+| Host | Needed for |
+| --- | --- |
+| `pkg-containers.githubusercontent.com` | The image layers: `ghcr.io` only serves the manifest |
+| `dl.google.com` | The Android command-line tools and SDK packages |
+
+**Get the image.** Start Docker if `docker info` fails (`dockerd` in the
+background). A daemon that was started without the proxy cannot download the
+layers (`no such host`); `skopeo` uses the proxy and loads the image into it:
+
+```bash
+docker pull ghcr.io/paolo-santucci/metra:latest || {
+    apt-get update && apt-get install -y skopeo
+    skopeo copy docker://ghcr.io/paolo-santucci/metra:latest \
+        docker-daemon:ghcr.io/paolo-santucci/metra:latest
+}
+```
+
+**Start the container**, from the checkout:
+
+```bash
+chown -R 1000:1000 .                     # dev must be able to write
+git config --global --add safe.directory "$PWD"   # for git outside the container
+
+docker run -d --init --name metra --network host --user dev \
+    -v "$PWD":/workspace -v metra-home:/home/dev \
+    -v /root/.ccr/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro \
+    -v /etc/ssl/certs/java/cacerts:/etc/ssl/certs/java/cacerts:ro \
+    -e HTTPS_PROXY -e https_proxy -e NO_PROXY -e no_proxy -e JAVA_TOOL_OPTIONS \
+    -e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    -e CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
+    --memory 12g --pids-limit 4096 \
+    ghcr.io/paolo-santucci/metra:latest sleep infinity
+```
+
+`JAVA_TOOL_OPTIONS` carries the proxy and the truststore for Gradle and
+`sdkmanager`. The proxy port belongs to the session: in a new one, recreate
+the container. Files the agent creates outside the container belong to root:
+repeat the `chown`, or work inside it.
+
+**Set up and check:**
+
+```bash
+docker exec -w /workspace metra bash -lc 'metra-bootstrap --non-interactive --skip-smoke-test'
+docker exec -w /workspace metra bash -lc 'metra-smoke-test --full'
+```
+
+- **Android licences:** the bootstrap stops at a TODO and installs no SDK
+  packages. The agent never accepts them for you: read them at
+  <https://developer.android.com/studio/terms> and tell it explicitly, and it
+  runs the bootstrap again with `--accept-android-licenses`. Until then
+  `--project` and `--full` fail on the SDK and on the debug APK; the analyzer
+  and the tests work.
+- **No `/dev/kvm`:** the headless emulator does not run here. To look at the
+  app use *Device preview* (`AGENTS.md`).
+- **Nothing persists:** the machine, the image and the `metra-home` volume
+  disappear with the session. Commit and push what matters.
 
 ## Bootstrap
 
@@ -445,6 +513,7 @@ wired in and booted by CI with KVM, pull requests never publish, and
 | Symptom | Fix |
 | --- | --- |
 | `denied` / `unauthorized` pulling the image | The GHCR package is still private: make it public, or `podman login ghcr.io` |
+| `no such host` for `pkg-containers.githubusercontent.com` in a cloud session | Allow the host and load the image with `skopeo` ([Cloud](#cloud)) |
 | `Permission denied` on `/workspace` | Rootless Podman: use `--userns=keep-id:uid=1000,gid=1000` and mount with `:Z` |
 | Workspace files owned by a high uid such as `100999` on the host | `keep-id` is missing from the `podman run` command |
 | `git` refuses the checkout (`dubious ownership`) | Run `metra-bootstrap` (marks it safe) |
