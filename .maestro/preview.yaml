@@ -8,10 +8,11 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Get started'
     timeout: 90000
+- waitForAnimationToEnd
 - takeScreenshot: 01-welcome
 - tapOn: 'Get started'
 - extendedWaitUntil:
-    visible: 'Average cycle length'
+    visible: 'All set.*'
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: 02-cycle
