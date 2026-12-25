@@ -1,0 +1,44 @@
+name: iOS retry
+
+# GitHub cancels a job that finds no free macOS runner within 15 minutes and
+# marks the run as failed. Every 30 minutes this workflow looks at the iOS runs
+# that failed in the last 24 hours and starts again those that never got a
+# runner, on main and on pull requests. Builds that ran and failed stay red.
+# The rules are in tools/rerun-ios-without-runner.sh. Scheduled workflows run
+# only from the default branch.
+
+on:
+  schedule:
+    # Not on the hour, when GitHub delays scheduled runs the most.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only report what would be started again.'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+  pull-requests: read
+
+concurrency:
+  group: ios-retry
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Start again the iOS runs that found no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: bash tools/rerun-ios-without-runner.sh
