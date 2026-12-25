@@ -242,11 +242,18 @@ metra-smoke-test                       # the image, in seconds, offline
 metra-smoke-test --project             # plus the guard tests and a debug APK
 metra-smoke-test --full                # plus what quality.yml runs
 metra-smoke-test --emulator            # plus a boot of the headless emulator
+metra-smoke-test --full --skip-android # everything that works without the Android SDK
 ```
 
 `--emulator` can be added to any level: it boots the headless emulator, takes
 a screenshot, checks that it is a real PNG and stops the emulator. It takes a
 few minutes and fails without `/dev/kvm`.
+
+`--skip-android` can be added to any level too, for a container bootstrapped
+with `--skip-android-sdk --skip-android-emulator`, for example because the SDK
+licences were not accepted. It leaves out the SDK, the emulator and the debug
+APK; everything else is still checked. It cannot be combined with
+`--emulator`.
 
 ## Daily work
 
