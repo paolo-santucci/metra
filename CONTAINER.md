@@ -378,10 +378,15 @@ the files in `container/` and the common parts are sent to the build
 
 | Trigger | Builds and tests | Publishes |
 | --- | --- | --- |
-| Push to `main` touching `container/**`, `.dockerignore`, `.gitmodules`, the workflow, `pubspec.yaml`, `pubspec.lock` or `android/gradle/wrapper/**` | yes | `latest`, `flutter-<version>`, `sha-<commit>` |
+| Push to `main` touching `container/**`, `.dockerignore`, `.gitmodules`, the workflow or `android/gradle/wrapper/**` (the Gradle version the image caches) | yes | `latest`, `flutter-<version>`, `sha-<commit>` |
 | Pull request to `main` touching the same paths | yes | no |
 | Weekly schedule (Monday 04:17 UTC): Ubuntu security fixes, new `gh` and JDK patch releases | yes | `latest`, `flutter-<version>`, `sha-<commit>`, `YYYYMMDD` |
 | Manual run (**Actions → Container image → Run workflow**) | yes | when run on `main` |
+
+The image is the environment, not the application: a change to the sources,
+to `pubspec.yaml` or `pubspec.lock`, or to any other file outside the paths above does not
+rebuild it. The seeds catch up at the weekly rebuild; until then the
+bootstrap and the package manager fetch what is missing.
 
 Every run lints the scripts in `container/` with shellcheck (following the
 common frameworks), executes the image smoke test, then the bootstrap and the

@@ -33,8 +33,6 @@ on:
       - '.dockerignore'
       - '.gitmodules'
       - '.github/workflows/container.yml'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
       - 'android/gradle/wrapper/**'
   pull_request:
     branches: [main]
@@ -43,8 +41,6 @@ on:
       - '.dockerignore'
       - '.gitmodules'
       - '.github/workflows/container.yml'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
       - 'android/gradle/wrapper/**'
   schedule:
     # Weekly rebuild: Ubuntu security fixes, new gh and JDK patch releases.
