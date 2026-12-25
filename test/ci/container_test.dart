@@ -131,6 +131,27 @@ void main() {
       expect(workflow, contains('metra-smoke-test --emulator'));
     });
 
+    test('--skip-android leaves out the APK build, and nothing else', () {
+      expect(
+        smokeTest,
+        contains(r'. "$CC_ROOT/stacks/android-sdk/smoke.sh"'),
+        reason: 'the common Android SDK checks own the option',
+      );
+      expect('CC_SKIP_ANDROID'.allMatches(smokeTest), hasLength(1));
+      expect(
+        smokeTest,
+        matches(
+          RegExp(
+            r'if \(\(CC_SKIP_ANDROID\)\); then\n'
+            r'\s+cc_skip "debug APK \(--skip-android\)"\n'
+            r'\s+else\n'
+            r'\s+rm -f "\$apk"\n'
+            r'\s+cc_check "flutter build apk --debug"',
+          ),
+        ),
+      );
+    });
+
     test('workflow pushes to GHCR, but never from a pull request', () {
       expect(workflow, contains('registry: ghcr.io'));
       expect(workflow, contains('packages: write'));

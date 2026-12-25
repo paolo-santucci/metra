@@ -31,6 +31,10 @@
 #               No repository, no network.
 #   --emulator  (with any level) also boots the headless emulator, takes a
 #               screenshot and stops it: a few minutes, needs /dev/kvm.
+#   --skip-android
+#               (with any level) for a container bootstrapped without the
+#               Android SDK: the SDK, the emulator and the debug APK are not
+#               checked.
 #   --project   also the Android SDK (required from this level on) and the
 #               checkout: its Flutter pin matches the image, the OAuth keys
 #               file is ignored, dependencies resolve, the container guard
@@ -157,9 +161,13 @@ cc_smoke_project() {
 
     cc_section "Build (needs network on the first run)"
     cc_check "flutter test test/ci (CI and container guards)" flutter test --no-pub test/ci
-    rm -f "$apk"
-    cc_check "flutter build apk --debug" flutter build apk --debug --no-pub
-    cc_check "debug APK produced ($apk)" test -s "$apk"
+    if ((CC_SKIP_ANDROID)); then
+        cc_skip "debug APK (--skip-android)"
+    else
+        rm -f "$apk"
+        cc_check "flutter build apk --debug" flutter build apk --debug --no-pub
+        cc_check "debug APK produced ($apk)" test -s "$apk"
+    fi
 
     if cc_level_at_least full; then
         cc_section "Full verification (what quality.yml runs)"
