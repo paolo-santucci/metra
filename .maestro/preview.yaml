@@ -1,0 +1,17 @@
+# The default Device preview flow: the two onboarding pages.
+# Both platforms run it; APP_ID comes from the workflow (the ids differ).
+# Selectors are the English strings: hosted devices run in English.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Get started'
+    timeout: 90000
+- takeScreenshot: 01-welcome
+- tapOn: 'Get started'
+- extendedWaitUntil:
+    visible: 'Average cycle length'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 02-cycle

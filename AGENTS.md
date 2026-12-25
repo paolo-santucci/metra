@@ -48,14 +48,14 @@ Métra — privacy-first, local-first menstrual cycle tracker. Flutter app (Andr
 
 `quality.yml` order: `flutter pub get --enforce-lockfile` → `build_runner build` → `dart format .` + `git diff --exit-code` (codegen must be deterministic and committed) → `flutter analyze` → license headers → `flutter test --coverage` → **80% line-coverage gate** (`*.g.dart` and `l10n` stripped before measuring).
 
-- Flutter is pinned to **3.41.9** in all four workflows. When upgrading locally, update the pins in `.github/workflows/*.yml` (and `tools/setup-environment.sh`), then commit the refreshed `pubspec.lock`.
+- Flutter is pinned to **3.41.9** in every workflow. When upgrading locally, update the pins in `.github/workflows/*.yml` (and `tools/setup-environment.sh`), then commit the refreshed `pubspec.lock`.
 - `test/ci/workflow_assertions_test.dart` asserts the exact text of the workflow YAML files — editing `.github/workflows/` can break `flutter test`. `test/ci/play_publish_workflow_test.dart` does the same for `android-play.yml` (manual-only, internal default, exact action pin).
 - `android-play.yml` publishes a signed AAB to a Play track. **Manual dispatch only** — never on push or tag (`v*` means iOS TestFlight). Requires `secrets.PLAY_SERVICE_ACCOUNT_JSON` in addition to the existing `KEYSTORE_*` set; it hard-fails without it rather than falling back to debug signing. `versionCode` is *not* bumped by CI — bump it in `android/app/build.gradle.kts` before each publish.
 - `test/static/` contains grep-guard tests that scan `lib/features/backup/` and `lib/core/widgets/settings/` for forbidden patterns (token discipline, restore handling). Read them before touching those directories.
 
 ## Environment quirks
 
-- Development happens inside a Linux distrobox — **no Mac, no iOS simulator**. iOS builds run only on the GitHub Actions macOS runner; iOS verification is TestFlight on a physical device. Do not write code whose verification depends on a local iOS simulator.
+- Development happens inside a Linux distrobox — **no Mac, no iOS simulator**. iOS builds run only on the GitHub Actions macOS runner; to look at a screen on a hosted simulator use *Device preview* below; iOS verification is TestFlight on a physical device. Do not write code whose verification depends on a local iOS simulator.
 - Drift/SQLCipher tests need a native `libsqlite3.so` the distrobox lacks. Workaround before running tests locally:
   `mkdir -p /tmp/sqlitelib && ln -sf /usr/lib/x86_64-linux-gnu/libsqlite3.so.0 /tmp/sqlitelib/libsqlite3.so` then `LD_LIBRARY_PATH=/tmp/sqlitelib flutter test`
 - Development container (`container/`, image `ghcr.io/paolo-santucci/metra` built by `container.yml`, guide `CONTAINER.md`, common parts in the `container/common` submodule): Flutter, JDK 17, native sqlite libs (no `LD_LIBRARY_PATH` workaround needed), lcov, lefthook, `just`, user `dev` without sudo. The Android SDK is not in the image — `metra-bootstrap` installs it into `~/Android/Sdk` after the licences are accepted, and also sets up git/gh, caches, pub get, codegen and lefthook; `metra-smoke-test [--project|--full]` checks the environment. Agents run the app on the headless emulator in the container (`android-headless start | screenshot | stop`, needs a box created with `--kvm`); the windowed emulator for the user runs in the `android-dev-support` distrobox. When bumping Flutter, also bump `FLUTTER_VERSION`/`FLUTTER_SHA256` in `container/Containerfile` (`test/ci/container_test.dart` enforces it). OAuth keys for local builds: `container/dart-defines.json` (git-ignored). Container rules: see *Development container* below.
@@ -138,6 +138,63 @@ android-headless stop                  # when you are done
 
 It needs `/dev/kvm`: if `android-headless start` reports none, say that the
 box must be recreated with `--kvm`; do not try to work around it.
+
+## Looking at the app on a device (Device preview)
+
+Without `/dev/kvm` there is no emulator, and iOS builds need macOS. To see or
+operate the app, use the `Device preview` workflow
+(`.github/workflows/device-preview.yml`): GitHub-hosted runners build the app,
+run one [Maestro](https://docs.maestro.dev) flow on the Android emulator and on
+an iOS simulator, and return screenshots, the view hierarchy and logs. It is a
+batch run, not a live session: write the whole interaction first, then read
+what happened. Expect 15 to 30 minutes, so plan a flow that answers several
+questions at once.
+
+1. **Write the flow** as a `.yaml` file under `.maestro/`, starting from
+   `.maestro/preview.yaml` (keep `appId: ${APP_ID}`). Select elements by
+   visible text or accessible name; do not add test hooks to the app for it.
+   Add `takeScreenshot: <name>` after every step you want to see. Commit and
+   push it. A pull request that changes `.maestro/**`, `device-preview/**` or
+   the workflow runs the default flow, `.maestro/preview.yaml`, by itself.
+2. **Dispatch** any other flow on your branch (`target`: `both`, `android` or
+   `ios`):
+
+   ```sh
+   gh api -X POST repos/paolo-santucci/metra/actions/workflows/device-preview.yml/dispatches \
+     -f ref=<branch> -f 'inputs[target]=both' -f 'inputs[flow]=.maestro/<flow>.yaml'
+   ```
+
+3. **Find the run**, and check that `head_sha` is your commit. Look again
+   after several minutes; do not poll in a loop.
+
+   ```sh
+   gh api 'repos/paolo-santucci/metra/actions/workflows/device-preview.yml/runs?branch=<branch>&per_page=1' \
+     --jq '.workflow_runs[0] | [.id, .head_sha, .status, .conclusion] | @tsv'
+   gh api repos/paolo-santucci/metra/actions/runs/<run-id>/jobs \
+     --jq '.jobs[] | [.id, .name, .status, .conclusion] | @tsv'
+   ```
+
+4. **Extract the screenshots** from the job log, then open and look at them:
+
+   ```sh
+   gh api repos/paolo-santucci/metra/actions/jobs/<job-id>/logs > job.log
+   awk '/^[^ ]+ -----BEGIN DEVICE PREVIEW PNG/ { name = $0; sub(/^.*PNG (android|ios) /, "", name); sub(/-----$/, "", name)
+          gsub(/\//, "_", name); out = name ".b64"; next }
+        /^[^ ]+ -----END DEVICE PREVIEW PNG/ { close(out); out = ""; next }
+        out != "" { sub(/^[^ ]+ /, ""); print > out }' job.log
+   for f in *.b64; do openssl base64 -d -in "$f" -out "${f%.b64}"; done
+   ```
+
+   The step "Print the accessible text of the last screen" lists the names a
+   flow can select. The artifacts `device-preview-android` and
+   `device-preview-ios` hold everything.
+5. **Report what you saw**, with the run URL and the commit. A failed,
+   cancelled or timed-out run is not a look at the app, and a hosted emulator
+   or simulator is not a physical device.
+
+The common parts live in
+[`paolo-santucci/common-device-preview`](https://github.com/paolo-santucci/common-device-preview):
+change them there, then update the commit pinned in the workflow.
 
 ## Docs map
 
