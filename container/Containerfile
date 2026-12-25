@@ -80,6 +80,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 #   Android:   openjdk-17-jdk-headless
 #   tests:     libsqlite3-dev (the unversioned libsqlite3.so package:sqlite3
 #              opens), sqlite3, libsqlcipher-dev, lcov
+#   Makefile:  make (`make test`, and test/tools/makefile_test.dart runs it)
 #   docs:      python3-pil (tools/compose-help-screenshot.py)
 # and the libraries the headless emulator loads
 # (install/android-emulator-runtime.sh; android-headless points into the
@@ -95,6 +96,7 @@ RUN /usr/local/lib/common-container/install/base-ubuntu.sh \
         libglu1-mesa \
         libsqlcipher-dev \
         libsqlite3-dev \
+        make \
         openjdk-17-jdk-headless \
         python3-pil \
         sqlite3 \

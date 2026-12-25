@@ -43,7 +43,7 @@ iOS builds still need macOS and Xcode: they run on the macOS runner
 | Flutter | **3.41.9**, the pin of every CI workflow, checksum-verified, in `/opt/flutter`, with the Android engine artifacts precached. Analytics off; web, Linux, macOS and Windows targets off |
 | Java | OpenJDK 17 (`JAVA_HOME`), what `android/app/build.gradle.kts` targets |
 | Test libraries | `libsqlite3-dev` (the unversioned `libsqlite3.so` the Drift tests open, so no `LD_LIBRARY_PATH` workaround), `sqlite3`, `libsqlcipher-dev`, `lcov` (the coverage gate) |
-| Tools | `git`, `git-filter-repo`, `gh` (from GitHub's apt repository), `vim`, `ripgrep` (`rg`), `just`, `lefthook` (the pre-commit formatter, checksum-verified), `shellcheck`, `jq`, `python3` with Pillow (`tools/compose-help-screenshot.py`), `curl`, `zip`/`unzip`, `openssh-client`, `bash-completion` |
+| Tools | `git`, `git-filter-repo`, `gh` (from GitHub's apt repository), `vim`, `ripgrep` (`rg`), `just`, `make`, `lefthook` (the pre-commit formatter, checksum-verified), `shellcheck`, `jq`, `python3` with Pillow (`tools/compose-help-screenshot.py`), `curl`, `zip`/`unzip`, `openssh-client`, `bash-completion` |
 | Android SDK | **Not in the image.** `metra-bootstrap` installs it into `~/Android/Sdk` once you accept the licences |
 | Headless emulator | The libraries it loads and the `android-headless` command. The emulator and its system image are SDK packages: `metra-bootstrap` installs them when the container has `/dev/kvm` |
 | Seeds | The pub cache for `pubspec.lock` (`/opt/pub-cache-seed`) and the Gradle distribution `android/gradle/wrapper` pins (`/opt/gradle-seed`). The bootstrap copies them into `~/.pub-cache` and `~/.gradle` |
