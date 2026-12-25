@@ -50,6 +50,7 @@ Métra — privacy-first, local-first menstrual cycle tracker. Flutter app (Andr
 
 - Flutter is pinned to **3.41.9** in every workflow. When upgrading locally, update the pins in `.github/workflows/*.yml` (and `tools/setup-environment.sh`), then commit the refreshed `pubspec.lock`.
 - `test/ci/workflow_assertions_test.dart` asserts the exact text of the workflow YAML files — editing `.github/workflows/` can break `flutter test`. `test/ci/play_publish_workflow_test.dart` does the same for `android-play.yml` (manual-only, internal default, exact action pin).
+- `ios-retry.yml` runs every 30 minutes and starts again (three times at most) the iOS runs that failed because GitHub had no macOS runner, on `main` and on pull requests; real build failures and `v*` tags are left alone. Rules: `tools/rerun-ios-without-runner.sh`, tested by `test/ci/ios_retry_test.dart`.
 - `android-play.yml` publishes a signed AAB to a Play track. **Manual dispatch only** — never on push or tag (`v*` means iOS TestFlight). Requires `secrets.PLAY_SERVICE_ACCOUNT_JSON` in addition to the existing `KEYSTORE_*` set; it hard-fails without it rather than falling back to debug signing. `versionCode` is *not* bumped by CI — bump it in `android/app/build.gradle.kts` before each publish.
 - `test/static/` contains grep-guard tests that scan `lib/features/backup/` and `lib/core/widgets/settings/` for forbidden patterns (token discipline, restore handling). Read them before touching those directories.
 
