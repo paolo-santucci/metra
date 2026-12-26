@@ -41,6 +41,8 @@ void main() {
     String headSha = 'abc',
     List<String> messages = const [_noRunner],
     bool dryRun = false,
+    int expectedExit = 0,
+    Map<String, String> environment = const {},
   }) {
     void write(String name, Object json) =>
         File('${tmp.path}/$name').writeAsStringSync(jsonEncode(json));
@@ -80,10 +82,13 @@ void main() {
 #!/usr/bin/env bash
 d=$(dirname "$0")
 case "$*" in
-  *"-X POST"*) echo "$*" >> "$d/posts" ;;
+  *"-X POST"*) [ ! -e "$d/refuse" ] && echo "$*" >> "$d/posts" ;;
   */workflows/ios.yml/runs*) cat "$d/runs" ;;
   */jobs*) cat "$d/jobs" ;;
   */annotations) id=${2%/annotations}; cat "$d/annotations-${id##*/}" ;;
+  */actions/runs/7)
+    n=$(cat "$d/looks" 2>/dev/null || echo 0); echo $((n + 1)) > "$d/looks"
+    cat "$d/state-$n" ;;
   */branches/*) cat "$d/branch" ;;
   */pulls*) cat "$d/pulls" ;;
   *) exit 1 ;;
@@ -98,9 +103,14 @@ esac
         'PATH': '${tmp.path}:${Platform.environment['PATH']}',
         'GITHUB_REPOSITORY': 'o/r',
         'DRY_RUN': '$dryRun',
+        ...environment,
       },
     );
-    expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
+    expect(
+      result.exitCode,
+      expectedExit,
+      reason: '${result.stdout}${result.stderr}',
+    );
 
     final posts = File('${tmp.path}/posts');
     if (!posts.existsSync()) return [];
@@ -109,6 +119,38 @@ esac
         .map((m) => m[1]!)
         .toList();
   }
+
+  /// Follows run 7 while it goes through [states] (one per look), and returns
+  /// how many times it was started again.
+  int watched(
+    List<Map<String, Object>> states, {
+    String message = _noRunner,
+    int expectedExit = 0,
+  }) {
+    for (var i = 0; i < states.length; i++) {
+      File('${tmp.path}/state-$i').writeAsStringSync(
+        jsonEncode({
+          'id': 7,
+          'event': 'push',
+          'head_branch': 'main',
+          'head_sha': 'abc',
+          'run_attempt': 1,
+          ...states[i],
+        }),
+      );
+    }
+    startedAgain(
+      messages: [message],
+      expectedExit: expectedExit,
+      environment: {'WATCH_RUN': '7', 'WAIT_SECONDS': '0'},
+    );
+    final posts = File('${tmp.path}/posts');
+    return posts.existsSync() ? posts.readAsLinesSync().length : 0;
+  }
+
+  const failed = {'status': 'completed', 'conclusion': 'failure'};
+  const running = {'status': 'in_progress'};
+  const passed = {'status': 'completed', 'conclusion': 'success'};
 
   group('iOS retry', () {
     test('starts again a run on main that found no runner', () {
@@ -146,9 +188,35 @@ esac
       expect(startedAgain(dryRun: true), isEmpty);
     });
 
-    test('the workflow runs on a schedule and calls the script', () {
+    test('follows a failed run until it succeeds', () {
+      expect(watched([failed, running, passed]), 1);
+    });
+
+    test('starts a followed run three times at most', () {
+      expect(
+        watched([
+          for (var attempt = 1; attempt <= 4; attempt++)
+            {...failed, 'run_attempt': attempt},
+        ]),
+        3,
+      );
+    });
+
+    test('does not wait for a build that really failed', () {
+      expect(watched([], message: 'Process exited with code 1'), 0);
+      expect(File('${tmp.path}/looks').existsSync(), isFalse);
+    });
+
+    test('fails when GitHub refuses to start a followed run', () {
+      File('${tmp.path}/refuse').createSync();
+      expect(watched([failed], expectedExit: 1), 0);
+    });
+
+    test('the workflow follows failed iOS runs and calls the script', () {
       final workflow =
           File('.github/workflows/ios-retry.yml').readAsStringSync();
+      expect(workflow, contains('workflows: [iOS]'));
+      expect(workflow, contains("workflow_run.conclusion == 'failure'"));
       expect(workflow, contains('schedule:'));
       expect(workflow, contains('actions: write'));
       expect(workflow, contains('run: bash tools/rerun-ios-without-runner.sh'));
