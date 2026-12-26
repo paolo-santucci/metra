@@ -1,0 +1,76 @@
+# Store screenshots, same flow on iOS and Android, in Italian and English.
+# Each launchApp moves main_store.dart to its next state; see that file.
+# shot_<id> matches screens[].id in store-assets/config.json.
+appId: ${APP_ID}
+---
+# No clearState: on Android it also resets the per-app language. The capture
+# scripts reinstall the app before each language.
+- launchApp
+- extendedWaitUntil:
+    visible: 'Inizia|Get started'
+    timeout: 120000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
+- takeScreenshot: shot_privacy
+
+- launchApp
+- extendedWaitUntil:
+    visible: '.*(Modifica giornata|Edit day).*'
+    timeout: 60000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
+- takeScreenshot: shot_calendar
+- tapOn: '.*(Archivio|Archive)'
+- extendedWaitUntil:
+    visible: '.*(Filtri sintomi|Symptom filters).*'
+    timeout: 30000
+- tapOn: '.*(Filtri sintomi|Symptom filters).*'
+- waitForAnimationToEnd
+- tapOn: 'Mal di testa|Headache'
+- extendedWaitUntil:
+    visible: '.*(Rimuovi filtri|Clear filters).*'
+    timeout: 15000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
+- takeScreenshot: shot_archive
+- tapOn: '.*(Statistiche|Statistics)'
+- extendedWaitUntil:
+    visible: '.*(Durata media ciclo|Average cycle length).*'
+    timeout: 30000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
+- takeScreenshot: shot_stats
+
+- launchApp
+- extendedWaitUntil:
+    visible: '.*(Come stai oggi|How are you today).*'
+    timeout: 60000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
+- takeScreenshot: shot_entry
+
+- launchApp
+- extendedWaitUntil:
+    visible: '.*(Modifica giornata|Edit day).*'
+    timeout: 60000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
+- takeScreenshot: shot_dark
