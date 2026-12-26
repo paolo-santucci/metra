@@ -16,6 +16,7 @@ fi
 ADB() { adb -s "$DEVICE_ID" "$@"; }
 demo() { ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 restore() {
+  ADB shell cmd statusbar send-disable-flag none >/dev/null 2>&1 || true
   ADB shell am broadcast -a com.android.systemui.demo -e command exit >/dev/null 2>&1 || true
   ADB shell wm size reset || true; ADB shell wm density reset || true
 }
@@ -32,6 +33,7 @@ screen() {
 }
 
 ADB wait-for-device
+ADB shell settings put global hide_error_dialogs 1   # e.g. "Pixel Launcher isn't responding" on a slow runner
 ADB shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 || true
 ADB shell cmd uimode night "$([ "${APPEARANCE:-light}" = dark ] && echo yes || echo no)" >/dev/null
 for target in $TARGETS; do
@@ -46,6 +48,8 @@ for target in $TARGETS; do
     demo exit; sleep 1; demo enter; sleep 1; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false
     demo network -e wifi show -e level 4 -e fully true; demo network -e mobile hide
     demo notifications -e visible false
+    # API 35 may draw a second wifi or satellite icon in demo mode: show only the clock.
+    ADB shell cmd statusbar send-disable-flag system-icons notification-icons
     source "$(dirname "$0")/capture_common.sh"
     LOCALE="$locale" run_capture "$OUT/$target/$locale"
   done
