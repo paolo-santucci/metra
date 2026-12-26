@@ -16,6 +16,7 @@ fi
 ADB() { adb -s "$DEVICE_ID" "$@"; }
 demo() { ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 restore() {
+  ADB shell settings delete secure icon_blacklist >/dev/null 2>&1 || true
   ADB shell am broadcast -a com.android.systemui.demo -e command exit >/dev/null 2>&1 || true
   ADB shell wm size reset || true; ADB shell wm density reset || true
 }
@@ -44,8 +45,9 @@ for target in $TARGETS; do
     ADB shell cmd locale set-app-locales "$APP_ID" --user 0 --locales "$locale"   # richiede API 33 o successiva
     ADB shell settings put global sysui_demo_allowed 1
     demo exit; sleep 1; demo enter; sleep 1; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false
-    # "wifi show" sometimes adds a second icon on API 35: hiding it leaves one or none.
-    demo network -e wifi hide; demo network -e mobile hide; demo notifications -e visible false
+    # API 35 may draw a second wifi or a satellite icon in demo mode: hide the network icons instead.
+    ADB shell settings put secure icon_blacklist wifi,mobile,satellite,airplane,vpn
+    demo notifications -e visible false
     source "$(dirname "$0")/capture_common.sh"
     LOCALE="$locale" run_capture "$OUT/$target/$locale"
   done

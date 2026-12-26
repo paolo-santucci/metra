@@ -10,6 +10,10 @@ appId: ${APP_ID}
     visible: 'Inizia|Get started'
     timeout: 120000
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
 - takeScreenshot: shot_privacy
 
 - launchApp
@@ -17,6 +21,10 @@ appId: ${APP_ID}
     visible: '.*(Modifica giornata|Edit day).*'
     timeout: 60000
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
 - takeScreenshot: shot_calendar
 - tapOn: '.*(Archivio|Archive)'
 - extendedWaitUntil:
@@ -29,12 +37,20 @@ appId: ${APP_ID}
     visible: '.*(Rimuovi filtri|Clear filters).*'
     timeout: 15000
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
 - takeScreenshot: shot_archive
 - tapOn: '.*(Statistiche|Statistics)'
 - extendedWaitUntil:
     visible: '.*(Durata media ciclo|Average cycle length).*'
     timeout: 30000
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
 - takeScreenshot: shot_stats
 
 - launchApp
@@ -42,6 +58,10 @@ appId: ${APP_ID}
     visible: '.*(Come stai oggi|How are you today).*'
     timeout: 60000
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
 - takeScreenshot: shot_entry
 
 - launchApp
@@ -49,4 +69,8 @@ appId: ${APP_ID}
     visible: '.*(Modifica giornata|Edit day).*'
     timeout: 60000
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'never shown, lets the SVG icons load'
+    timeout: 3000
+    optional: true
 - takeScreenshot: shot_dark
