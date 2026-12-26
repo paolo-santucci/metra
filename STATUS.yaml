@@ -1,5 +1,5 @@
 schema-version: 2
-last-updated: "2026-12-25T15:20:00+01:00"
+last-updated: "2026-12-26T10:05:00+01:00"
 active-plan: null
 last-plan: "docs/plans/archive/sp-20261109-timeline-filter-symptoms-note-search-plan.md"
 
@@ -99,6 +99,9 @@ recently-completed:
     summary: "chore(release) d66d255 — version bumped to 1.2.0+27 for TestFlight."
 
 in-progress:
+  - summary: "ci(device-preview) — common-device-preview updated: the hosted Android emulator gets 4 GB of memory and the log says why a flow failed. Branch claude/device-preview-memory."
+    files: [.github/workflows/device-preview.yml, STATUS.yaml]
+    next: "Merge paolo-santucci/common-device-preview#2 first, then this, once its Device preview run is green."
   - summary: "feat(container) — metra-smoke-test --skip-android, for a container without the Android SDK: the option comes from common-container stacks/android-sdk, metra guards its APK build with CC_SKIP_ANDROID. Branch claude/smoke-skip-android."
     files: [container/common, container/smoke-test.sh, test/ci/container_test.dart, CONTAINER.md, STATUS.yaml]
     next: "Merge paolo-santucci/common-container#5 first, then this. The Container image workflow is disabled by hand: the published image gets the option only once it is rebuilt."
