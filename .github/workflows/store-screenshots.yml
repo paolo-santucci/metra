@@ -49,7 +49,7 @@ jobs:
       - name: Capture
         env:
           APP_PATH: store-assets/capture/App.app
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
         run: bash store-assets/capture/capture_ios.sh
       - name: Print the captures to the log
         if: always()
