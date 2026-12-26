@@ -48,7 +48,8 @@
       "id": "stats",
       "headline": {"it-IT": "I tuoi numeri, senza giudizi", "en-US": "Your numbers, no judgement"},
       "subtitle": {"it-IT": "Durata del ciclo, dolore e sintomi", "en-US": "Cycle length, pain and symptoms"},
-      "layout": "bottom"
+      "layout": "bottom",
+      "layout_by_target": {"phone": "top"}
     },
     {
       "id": "dark",

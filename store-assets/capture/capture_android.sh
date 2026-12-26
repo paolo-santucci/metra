@@ -43,8 +43,9 @@ for target in $TARGETS; do
     ADB install -r -g "$APP_PATH" >/dev/null
     ADB shell cmd locale set-app-locales "$APP_ID" --user 0 --locales "$locale"   # richiede API 33 o successiva
     ADB shell settings put global sysui_demo_allowed 1
-    demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false
-    demo network -e wifi show -e level 4 -e fully true; demo network -e mobile hide; demo notifications -e visible false
+    demo exit; sleep 1; demo enter; sleep 1; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false
+    # "wifi show" sometimes adds a second icon on API 35: hiding it leaves one or none.
+    demo network -e wifi hide; demo network -e mobile hide; demo notifications -e visible false
     source "$(dirname "$0")/capture_common.sh"
     LOCALE="$locale" run_capture "$OUT/$target/$locale"
   done
