@@ -18,7 +18,7 @@
 // Entry point for the store screenshots, never shipped: built only by
 // store-assets/capture/build_*.sh. It runs the real app on invented data.
 //
-// The app shows a different state at each launch after a data wipe, so the
+// The app shows a different state at each launch after the install, so the
 // Maestro flow does not have to type anything:
 //   1. first run, no data (onboarding)
 //   2. seeded data, calendar
@@ -35,6 +35,7 @@ import 'package:go_router/go_router.dart';
 import 'package:metra/app.dart';
 import 'package:metra/core/util/nullable.dart';
 import 'package:metra/data/database/app_database.dart';
+import 'package:metra/domain/services/notification_service.dart';
 import 'package:metra/domain/use_cases/import_daily_logs.dart';
 import 'package:metra/providers/repository_providers.dart';
 import 'package:metra/providers/use_case_providers.dart';
@@ -50,9 +51,15 @@ Future<void> main() async {
   final launch = await _nextLaunch();
   final now = DateTime.now();
   final today = DateTime.utc(now.year, now.month, now.day);
-  if (launch > 1) await _seed(today, dark: launch >= 4);
+  await _prepare(today, seed: launch > 1, dark: launch >= 4);
 
-  runApp(const MetraApp());
+  runApp(
+    MetraApp(
+      overrides: [
+        notificationServiceProvider.overrideWithValue(_NoNotifications()),
+      ],
+    ),
+  );
 
   if (launch == 3) {
     await Future<void>.delayed(const Duration(seconds: 3));
@@ -61,6 +68,40 @@ Future<void> main() async {
     final day = demoEntryDay(today).toIso8601String().substring(0, 10);
     await GoRouter.of(context).push<void>('/daily-entry/$day');
   }
+}
+
+/// Keeps the iOS permission alert, which the real service triggers at the
+/// first launch, out of the screenshots.
+class _NoNotifications implements NotificationService {
+  @override
+  Future<void> initialize(String channelName) async {}
+
+  @override
+  Future<NotificationScheduleResult> schedulePredictionNotification(
+    DateTime notifyAt,
+    String title,
+    String body,
+  ) async =>
+      const NotificationScheduleSuccess();
+
+  @override
+  Future<void> cancelPredictionNotifications() async {}
+
+  @override
+  Future<PermissionRequestOutcome> requestPermission() async =>
+      const PermissionDenied();
+
+  @override
+  Future<void> openNotificationSettings() async {}
+
+  @override
+  Future<bool> hasNotificationPermission() async => false;
+
+  @override
+  Future<bool> isIgnoringBatteryOptimizations() async => true;
+
+  @override
+  Future<void> openBatteryOptimizationSettings() async {}
 }
 
 Future<int> _nextLaunch() async {
@@ -72,19 +113,30 @@ Future<int> _nextLaunch() async {
   return launch;
 }
 
-Future<void> _seed(DateTime today, {required bool dark}) async {
+Future<void> _prepare(
+  DateTime today, {
+  required bool seed,
+  required bool dark,
+}) async {
   final container = ProviderContainer();
   final italian = PlatformDispatcher.instance.locale.languageCode == 'it';
-  final import = await container.read(importDailyLogsProvider.future);
-  await import.execute(
-    rows: demoRows(today, italian: italian),
-    mode: ImportMode.deleteAndImport,
-  );
+  if (seed) {
+    final import = await container.read(importDailyLogsProvider.future);
+    await import.execute(
+      rows: demoRows(today, italian: italian),
+      mode: ImportMode.deleteAndImport,
+    );
+  }
   final settings = await container.read(appSettingsRepositoryProvider.future);
   final current = await settings.getOrCreate();
+  // The language is chosen explicitly because the onboarding selector shows IT
+  // as selected while the app still follows an English system.
   await settings.updateSettings(
-    current.copyWith(darkMode: Nullable<bool>(dark)),
+    current.copyWith(
+      languageCode: italian ? 'it' : 'en',
+      darkMode: Nullable<bool>(dark),
+    ),
   );
-  await settings.markOnboardingComplete();
+  if (seed) await settings.markOnboardingComplete();
   container.dispose();
 }

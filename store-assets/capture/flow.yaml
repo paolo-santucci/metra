@@ -3,8 +3,9 @@
 # shot_<id> matches screens[].id in store-assets/config.json.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
+# No clearState: on Android it also resets the per-app language. The capture
+# scripts reinstall the app before each language.
+- launchApp
 - extendedWaitUntil:
     visible: 'Inizia|Get started'
     timeout: 120000
