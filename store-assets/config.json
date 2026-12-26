@@ -1,0 +1,70 @@
+{
+  "app": {
+    "name": "Mētra",
+    "icon": "docs/assets/icon-light.png",
+    "icon_background": "#F4EDE2"
+  },
+  "targets": ["iphone-6.9", "iphone-6.3", "phone"],
+  "orientation": {},
+  "locales": [
+    {"id": "it-IT", "apple": "it", "google": "it-IT"},
+    {"id": "en-US", "apple": "en-US", "google": "en-US"}
+  ],
+  "style": {
+    "theme": "aurora",
+    "colors": ["#9A4D32", "#5E2C1E"],
+    "accent": "#C87456",
+    "text": "#F4EDE2",
+    "font_headline": "test/goldens_fonts/DMSerifDisplay-Regular.ttf",
+    "font_body": "test/goldens_fonts/Inter-Medium.ttf",
+    "device_frame": {"apple": true, "google": false}
+  },
+  "screens": [
+    {
+      "id": "calendar",
+      "headline": {"it-IT": "Il tuo ciclo,\na colpo d’occhio", "en-US": "Your cycle at a glance"},
+      "subtitle": {"it-IT": "Flusso, sintomi e previsione insieme", "en-US": "Flow, symptoms and forecast together"},
+      "layout": "top"
+    },
+    {
+      "id": "entry",
+      "headline": {"it-IT": "Annoti la giornata in pochi tocchi", "en-US": "Log your day in a few taps"},
+      "subtitle": {"it-IT": "Flusso, dolore, sintomi e note", "en-US": "Flow, pain, symptoms and notes"},
+      "layout": "top"
+    },
+    {
+      "id": "privacy",
+      "headline": {"it-IT": "Resta sul tuo telefono", "en-US": "It stays on your phone"},
+      "subtitle": {"it-IT": "Dati cifrati, nessun account", "en-US": "Encrypted data, no account"},
+      "layout": "full"
+    },
+    {
+      "id": "archive",
+      "headline": {"it-IT": "Ritrovi quello che avevi scritto", "en-US": "Find what you wrote"},
+      "subtitle": {"it-IT": "Cerca nelle note e filtra per sintomo", "en-US": "Search notes and filter by symptom"},
+      "layout": "top"
+    },
+    {
+      "id": "stats",
+      "headline": {"it-IT": "I tuoi numeri, senza giudizi", "en-US": "Your numbers, no judgement"},
+      "subtitle": {"it-IT": "Durata del ciclo, dolore e sintomi", "en-US": "Cycle length, pain and symptoms"},
+      "layout": "bottom"
+    },
+    {
+      "id": "dark",
+      "headline": {"it-IT": "Discreta anche di notte", "en-US": "Gentle at night, too"},
+      "subtitle": {"it-IT": "Con il tema scuro", "en-US": "With the dark theme"},
+      "layout": "top"
+    }
+  ],
+  "feature_graphic": {
+    "headline": {"it-IT": "Il tuo ritmo, custodito", "en-US": "Your rhythm, cherished"},
+    "screens": ["calendar", "stats"]
+  },
+  "apple_creative": {
+    "enabled": true,
+    "headline": {"it-IT": "Il tuo ritmo, custodito", "en-US": "Your rhythm, cherished"},
+    "screens": ["calendar", "stats"]
+  },
+  "in_app_purchases": []
+}

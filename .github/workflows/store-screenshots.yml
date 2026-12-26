@@ -51,6 +51,9 @@ jobs:
           APP_PATH: store-assets/capture/App.app
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
         run: bash store-assets/capture/capture_ios.sh
+      - name: Print the captures to the log
+        if: always()
+        run: bash store-assets/capture/log_captures.sh ios
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -103,6 +106,9 @@ jobs:
           profile: pixel_7_pro
           ram-size: 4096M
           script: bash store-assets/capture/capture_android.sh
+      - name: Print the captures to the log
+        if: always()
+        run: bash store-assets/capture/log_captures.sh android
       - uses: actions/upload-artifact@v4
         if: always()
         with:

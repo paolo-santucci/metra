@@ -31,6 +31,10 @@ names = sys.argv[1].split("|")
 sim = lambda *a: subprocess.run(["xcrun", "simctl", *a], check=True, capture_output=True, text=True).stdout
 types = {t["name"]: t["identifier"] for t in json.loads(sim("list", "devicetypes", "-j"))["devicetypes"]}
 rts = [r for r in json.loads(sim("list", "runtimes", "-j"))["runtimes"] if r.get("isAvailable") and "iOS" in r["name"]]
+# Maestro's driver is built with the active Xcode: a runtime newer than its SDK never becomes ready.
+ver = lambda v: [int(x) for x in v.split(".")][:2]
+sdk = ver(subprocess.run(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"], check=True, capture_output=True, text=True).stdout.strip())
+rts = [r for r in rts if ver(r["version"]) <= sdk]
 rts.sort(key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
 for n in names:
     for r in rts:
