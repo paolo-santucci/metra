@@ -1,0 +1,21 @@
+Mētra è un quaderno per il tuo ciclo mestruale. Quello che scrivi resta sul telefono, in un database cifrato. Non ci sono account, server Mētra, pubblicità o statistiche d'uso.
+
+<b>Cosa puoi fare</b>
+
+• Annotare ogni giorno flusso, spotting, dolore, sintomi e note libere
+• Vedere nel calendario mensile il flusso, i sintomi e i giorni in cui è previsto il prossimo ciclo
+• Rileggere i cicli passati come timeline o come tabella
+• Ritrovare i cicli passati per sintomo o con una parola delle note
+• Consultare la durata media del ciclo e delle mestruazioni e i sintomi più frequenti
+• Ricevere, se vuoi, un promemoria prima del prossimo ciclo
+• Esportare e importare i dati in CSV
+
+<b>Previsione</b>
+
+La previsione è una media ponderata dei tuoi ultimi cicli, calcolata sul telefono. Indica un intervallo di giorni, perché una data sola prometterebbe troppo. Mētra non serve a monitorare la fertilità, non è un contraccettivo e non è un dispositivo medico.
+
+<b>Backup nel cloud, se lo vuoi</b>
+
+Puoi conservare un backup nel tuo Dropbox o Google Drive. Viene cifrato sul telefono con una passphrase scelta da te, quindi il servizio conserva solo un file che non può leggere. Se perdi la passphrase, nessuno può recuperarla. L'app funziona per intero anche senza backup.
+
+Disponibile in italiano e in inglese.

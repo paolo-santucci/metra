@@ -87,12 +87,14 @@ Cloud backup (`lib/data/services/backup/`) is multi-provider: Dropbox, Google Dr
 
 Two independent version sources — updating `pubspec.yaml` alone does NOT bump Android:
 
-- iOS: `pubspec.yaml` `version:` (currently `1.1.1+26`); the iOS build number is overridden by CI (`--build-number=$GITHUB_RUN_NUMBER` in `ios.yml`).
+- iOS: `pubspec.yaml` `version:` (currently `1.2.1+28`); the iOS build number is overridden by CI (`--build-number=$GITHUB_RUN_NUMBER` in `ios.yml`).
 - Android: pinned in `android/app/build.gradle.kts` (`versionCode` must strictly increase per Play Store submission).
 
 Tags `v*` trigger the TestFlight upload workflow; `android.yml` builds debug + release APK and signed AAB on every push to `main` (release falls back to debug signing when the keystore secret is absent, e.g. on forks).
 
 Publishing to Play is a separate, human-triggered step: `android-play.yml` (`workflow_dispatch`, `track` = `internal` | `alpha` | `beta` | `production`, default `internal`) rebuilds the AAB, verifies it with `jarsigner`, and uploads it through the Play Developer API. CI never bumps `versionCode`; bump it in `android/app/build.gradle.kts` in its own commit first. Setup: `docs/guides/play-store-publishing.md`.
+
+A final tag (`vX.Y.Z`, no `-rc`) also runs `android-release.yml`, which attaches signed APKs to a GitHub release. F-Droid compares them with its own build, so the build path, flags and Flutter pin must match its recipe: `docs/guides/fdroid-publishing.md`.
 
 ## Development container
 

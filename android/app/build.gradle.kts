@@ -37,9 +37,9 @@ android {
         // Android version is pinned here, independent of pubspec.yaml.
         // iOS version is tracked in pubspec.yaml (and set via --build-name in ios.yml CI).
         // Bump versionCode by +1 for every Play Store submission (must be strictly increasing).
-        // versionCode 14 was consumed by the v1.1.0 upload; 15 carries the 1.2.0 codebase.
-        versionCode = 15
-        versionName = "1.2.0"
+        // F-Droid reads both values from this file: keep them as plain literals.
+        versionCode = 16
+        versionName = "1.2.1"
     }
 
     signingConfigs {
@@ -71,6 +71,12 @@ android {
         }
     }
 
+    // The dependency list AGP embeds is encrypted with a Google key, so nobody
+    // else can read it. F-Droid rejects APKs that contain it.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging = false
@@ -84,6 +90,21 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+// Split APKs get versionCode * 10 + ABI digit (1.2.1: 161, 162, 163). Flutter's
+// default (ABI * 1000 + versionCode) would rank an old x86_64 APK above a new
+// arm64 one, and F-Droid archives by version code. The Play bundle is unaffected.
+val abiVersionDigits = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+android.applicationVariants.configureEach {
+    val variant = this
+    variant.outputs.forEach { output ->
+        val abi = output.filters.find { it.filterType == "ABI" }?.identifier
+        abiVersionDigits[abi]?.let { digit ->
+            (output as com.android.build.gradle.internal.api.ApkVariantOutputImpl)
+                .versionCodeOverride = variant.versionCode * 10 + digit
+        }
+    }
 }
 
 // KGP 2.x: kotlinOptions inside android {} is a hard error; use compilerOptions instead.
