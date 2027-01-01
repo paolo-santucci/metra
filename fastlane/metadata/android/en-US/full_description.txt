@@ -1,0 +1,21 @@
+Mētra is a notebook for your menstrual cycle. What you write stays on your phone, in an encrypted database. There is no account, no Mētra server, no ads and no analytics.
+
+<b>What you can do</b>
+
+• Log flow, spotting, pain, symptoms and free notes for each day
+• See flow, symptoms and the expected window of your next period in a monthly calendar
+• Browse past cycles as a timeline or a table
+• Find past cycles by symptom or by a word in your notes
+• See your average cycle length, period length and most frequent symptoms
+• Get an optional reminder before your next period is due
+• Export and import your data as CSV
+
+<b>Prediction</b>
+
+The forecast is a weighted average of your latest cycles, worked out on your phone. It shows a range of days, because a single date would promise too much. Mētra is not a fertility tracker, a contraceptive or a medical device.
+
+<b>Optional cloud backup</b>
+
+You can keep a backup in your own Dropbox or Google Drive. It is encrypted on your phone with a passphrase you choose, so the provider only stores a file it cannot read. If you lose the passphrase, nobody can recover it. The app works fully without a backup.
+
+Available in English and Italian.

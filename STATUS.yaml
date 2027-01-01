@@ -1,5 +1,5 @@
 schema-version: 2
-last-updated: "2026-12-25T15:20:00+01:00"
+last-updated: "2026-12-30T21:00:00+01:00"
 active-plan: null
 last-plan: "docs/plans/archive/sp-20261109-timeline-filter-symptoms-note-search-plan.md"
 
@@ -99,6 +99,9 @@ recently-completed:
     summary: "chore(release) d66d255 — version bumped to 1.2.0+27 for TestFlight."
 
 in-progress:
+  - summary: "feat(android) — F-Droid submission: bundled fonts only, fastlane listing EN/IT, ABI version codes, signed APKs on the GitHub release, recipe and guide. Version 1.2.1 (Android 16, iOS 28)."
+    files: [.github/workflows/android-release.yml, android/app/build.gradle.kts, config/oauth-client-ids.json, docs/guides/fdroid-publishing.md, fastlane/, lib/main.dart]
+    next: "Merge, tag v1.2.1, then open the fdroiddata merge request."
   - summary: "feat(container) — metra-smoke-test --skip-android, for a container without the Android SDK: the option comes from common-container stacks/android-sdk, metra guards its APK build with CC_SKIP_ANDROID. Branch claude/smoke-skip-android."
     files: [container/common, container/smoke-test.sh, test/ci/container_test.dart, CONTAINER.md, STATUS.yaml]
     next: "Merge paolo-santucci/common-container#5 first, then this. The Container image workflow is disabled by hand: the published image gets the option only once it is rebuilt."
